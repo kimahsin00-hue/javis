@@ -90,16 +90,28 @@ export function useWakeWord(
       setError(null);
     };
 
+    // Build a fuzzy regex that matches the wake word and common
+    // mis-recognitions (자비스, 자비쓰, 저비스, 자뷔스, 차비스, jarvis ...).
+    const escapeRe = (s: string) =>
+      s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const variants = [wakeWord, "자비쓰", "자비수", "저비스", "자뷔스", "차비스", "Jarvis", "jarvis"];
+    const wakePattern = new RegExp(
+      `(${variants.map(escapeRe).join("|")})`,
+      "i",
+    );
+
     recognition.onresult = (event: any) => {
       let currentTranscript = "";
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
           const text = event.results[i][0].transcript.trim();
-          if (text.includes(wakeWord)) {
-            const command = text.split(wakeWord)[1]?.trim();
-            if (command) {
-              onWakeWordDetected(command);
-            }
+          const m = text.match(wakePattern);
+          if (m) {
+            // command is whatever comes after the matched wake word
+            const idx = (m.index ?? 0) + m[0].length;
+            const command = text.slice(idx).trim();
+            // Emit even when command is empty so UI can acknowledge & start mic
+            onWakeWordDetected(command);
           }
         } else {
           currentTranscript += event.results[i][0].transcript;

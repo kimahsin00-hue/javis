@@ -170,13 +170,45 @@ export default function HudPage() {
 
   // Wake word events
   useEffect(() => {
-    const handleWakeWord = (e: any) => {
-      const cmd = e.detail.command;
-      if (cmd && activeId && !isStreaming) handleSend(cmd);
+    const handleWakeWord = async (e: any) => {
+      const cmd: string = (e.detail?.command ?? "").trim();
+      if (!activeId || isStreaming) return;
+
+      if (cmd) {
+        // Wake word + command in one breath -> acknowledge briefly + send
+        try {
+          if (prefs?.ttsEnabled) {
+            const blob = await fetchTtsBlob("네", persona.voice);
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
+            audio.play().catch(() => {});
+          }
+        } catch {}
+        handleSend(cmd);
+      } else {
+        // Wake word only -> say "네?" then auto-start mic for follow-up
+        try {
+          if (prefs?.ttsEnabled) {
+            const blob = await fetchTtsBlob("네, 말씀하세요.", persona.voice);
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
+            await new Promise<void>((res) => {
+              audio.onended = () => res();
+              audio.onerror = () => res();
+              audio.play().catch(() => res());
+            });
+          } else {
+            toast({ title: "네, 말씀하세요." });
+          }
+        } catch {}
+        if (!isVoiceListening) startVoiceInput();
+      }
     };
     window.addEventListener("wake-word-command", handleWakeWord);
     return () => window.removeEventListener("wake-word-command", handleWakeWord);
-  }, [activeId, isStreaming]);
+  }, [activeId, isStreaming, isVoiceListening, prefs?.ttsEnabled, prefs?.speakerDeviceId, persona.voice, startVoiceInput, toast]);
 
   // PTT hotkey events
   useEffect(() => {
