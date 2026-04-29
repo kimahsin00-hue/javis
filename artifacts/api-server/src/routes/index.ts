@@ -12,6 +12,7 @@ import shortcutsRouter from "./shortcuts";
 import macrosRouter from "./macros";
 import prefsRouter from "./prefs";
 import quickResolveRouter from "./quick-resolve";
+import labRouter from "./lab";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use("/shortcuts", shortcutsRouter);
 router.use("/macros", macrosRouter);
 router.use("/prefs", prefsRouter);
 router.use("/quick-resolve", quickResolveRouter);
+router.use("/lab", labRouter);
 
 export default router;

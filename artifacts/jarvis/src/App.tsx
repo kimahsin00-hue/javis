@@ -11,6 +11,7 @@ import ShortcutsPage from "@/pages/shortcuts";
 import SettingsPage from "@/pages/settings";
 import NotesPage from "@/pages/notes";
 import IocPage from "@/pages/ioc";
+import LabPage from "@/pages/lab";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ function Router() {
         <Route path="/shortcuts" component={ShortcutsPage} />
         <Route path="/notes" component={NotesPage} />
         <Route path="/ioc" component={IocPage} />
+        <Route path="/lab" component={LabPage} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>

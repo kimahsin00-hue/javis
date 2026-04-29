@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX, StickyNote, Database } from "lucide-react";
+import { Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX, StickyNote, Database, Crosshair } from "lucide-react";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
 import { CommandBar } from "./command-bar";
@@ -92,6 +92,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 py-4 overflow-y-auto flex flex-col gap-1 px-2">
           <NavItem href="/" icon={<Activity className="w-5 h-5" />} label="메인 콘솔 (대화)" active={location === "/"} />
           <NavItem href="/tools" icon={<Shield className="w-5 h-5" />} label="보안 도구" active={location.startsWith("/tools")} />
+          <NavItem href="/lab" icon={<Crosshair className="w-5 h-5" />} label="실습 / Pentest Lab" active={location.startsWith("/lab")} />
           <NavItem href="/ioc" icon={<Database className="w-5 h-5" />} label="IOC 관리" active={location.startsWith("/ioc")} />
           <NavItem href="/shortcuts" icon={<Zap className="w-5 h-5" />} label="단축어 & 매크로" active={location.startsWith("/shortcuts")} />
           <NavItem href="/notes" icon={<StickyNote className="w-5 h-5" />} label="메모 & 템플릿" active={location.startsWith("/notes")} />
