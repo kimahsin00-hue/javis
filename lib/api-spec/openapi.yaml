@@ -3,20 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: JARVIS - AI Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: conversations
+    description: Conversation history management
+  - name: chat
+    description: Chat with the AI assistant
+  - name: voice
+    description: Text-to-speech and speech utilities
+  - name: security
+    description: Security toolkit (URL/phishing/password/hash/encoding)
+  - name: shortcuts
+    description: User-defined quick-launch shortcuts
+  - name: macros
+    description: User-defined multi-step macros
+  - name: prefs
+    description: User preferences
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +37,428 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List all conversations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConversationBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /conversations/{id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get conversation with messages
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationWithMessages"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteConversation
+      tags: [conversations]
+      summary: Delete a conversation
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /conversations/{id}/messages:
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send a message and stream the assistant's reply (SSE)
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "200":
+          description: SSE stream of response chunks
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /tts:
+    post:
+      operationId: textToSpeech
+      tags: [voice]
+      summary: Convert text to speech (returns audio/mpeg)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TtsBody"
+      responses:
+        "200":
+          description: Audio file (mp3)
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+
+  /security/url-scan:
+    post:
+      operationId: scanUrl
+      tags: [security]
+      summary: Heuristic safety analysis of a URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UrlScanBody"
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UrlScanResult"
+
+  /security/password-check:
+    post:
+      operationId: checkPassword
+      tags: [security]
+      summary: Evaluate password strength + entropy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordCheckBody"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordCheckResult"
+
+  /security/password-generate:
+    post:
+      operationId: generatePassword
+      tags: [security]
+      summary: Generate a secure random password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordGenerateBody"
+      responses:
+        "200":
+          description: Generated password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordGenerateResult"
+
+  /security/phishing-analyze:
+    post:
+      operationId: analyzePhishing
+      tags: [security]
+      summary: AI analysis of suspicious email or message text for phishing indicators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhishingAnalyzeBody"
+      responses:
+        "200":
+          description: Analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhishingAnalyzeResult"
+
+  /security/hash:
+    post:
+      operationId: computeHash
+      tags: [security]
+      summary: Compute hash digests of text (md5, sha1, sha256, sha512)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HashBody"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HashResult"
+
+  /security/encode:
+    post:
+      operationId: encodeText
+      tags: [security]
+      summary: Encode/decode text (base64, url, hex)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EncodeBody"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncodeResult"
+
+  /security/cve-search:
+    get:
+      operationId: searchCve
+      tags: [security]
+      summary: Search recent CVE entries by keyword
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+            minLength: 2
+      responses:
+        "200":
+          description: List of CVEs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CveEntry"
+
+  /security/breach-check:
+    get:
+      operationId: checkBreach
+      tags: [security]
+      summary: Check if a password has appeared in known breaches (HIBP k-anonymity)
+      parameters:
+        - in: query
+          name: password
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BreachCheckResult"
+
+  /shortcuts:
+    get:
+      operationId: listShortcuts
+      tags: [shortcuts]
+      summary: List quick-launch shortcuts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shortcut"
+    post:
+      operationId: createShortcut
+      tags: [shortcuts]
+      summary: Create a shortcut
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShortcutBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shortcut"
+
+  /shortcuts/{id}:
+    delete:
+      operationId: deleteShortcut
+      tags: [shortcuts]
+      summary: Delete a shortcut
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /macros:
+    get:
+      operationId: listMacros
+      tags: [macros]
+      summary: List multi-step macros
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Macro"
+    post:
+      operationId: createMacro
+      tags: [macros]
+      summary: Create a macro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMacroBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Macro"
+
+  /macros/{id}:
+    delete:
+      operationId: deleteMacro
+      tags: [macros]
+      summary: Delete a macro
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /prefs:
+    get:
+      operationId: getPrefs
+      tags: [prefs]
+      summary: Get all user preferences
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPrefs"
+    put:
+      operationId: updatePrefs
+      tags: [prefs]
+      summary: Update user preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserPrefsBody"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPrefs"
+
+  /quick-resolve:
+    post:
+      operationId: quickResolve
+      tags: [chat]
+      summary: Resolve a natural-language command into an action (open url, run macro, security tool, or chat)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickResolveBody"
+      responses:
+        "200":
+          description: Resolved action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuickResolveResult"
+
 components:
+  parameters:
+    ConversationId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    IdParam:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +468,439 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, createdAt]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, conversationId, role, content, createdAt]
+
+    ConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+      required: [id, title, createdAt, messages]
+
+    CreateConversationBody:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+      required: [title]
+
+    SendMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+      required: [content]
+
+    TtsBody:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+        voice:
+          type: string
+          enum: [alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer]
+          default: nova
+      required: [text]
+
+    UrlScanBody:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 4
+      required: [url]
+
+    UrlScanRisk:
+      type: object
+      properties:
+        level:
+          type: string
+          enum: [reason, low, medium, high, critical]
+        label:
+          type: string
+        detail:
+          type: string
+      required: [level, label, detail]
+
+    UrlScanResult:
+      type: object
+      properties:
+        url:
+          type: string
+        normalizedUrl:
+          type: string
+        host:
+          type: string
+        scheme:
+          type: string
+        score:
+          type: integer
+          description: 0 (safe) – 100 (most dangerous)
+        verdict:
+          type: string
+          enum: [safe, suspicious, dangerous]
+        risks:
+          type: array
+          items:
+            $ref: "#/components/schemas/UrlScanRisk"
+        summary:
+          type: string
+      required: [url, normalizedUrl, host, scheme, score, verdict, risks, summary]
+
+    PasswordCheckBody:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+      required: [password]
+
+    PasswordCheckResult:
+      type: object
+      properties:
+        score:
+          type: integer
+          description: 0 (terrible) – 4 (excellent)
+        label:
+          type: string
+        entropyBits:
+          type: number
+        crackTime:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+      required: [score, label, entropyBits, crackTime, suggestions]
+
+    PasswordGenerateBody:
+      type: object
+      properties:
+        length:
+          type: integer
+          minimum: 8
+          maximum: 128
+          default: 20
+        useSymbols:
+          type: boolean
+          default: true
+        useNumbers:
+          type: boolean
+          default: true
+        useUppercase:
+          type: boolean
+          default: true
+        useLowercase:
+          type: boolean
+          default: true
+        avoidAmbiguous:
+          type: boolean
+          default: true
+
+    PasswordGenerateResult:
+      type: object
+      properties:
+        password:
+          type: string
+        entropyBits:
+          type: number
+      required: [password, entropyBits]
+
+    PhishingAnalyzeBody:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 5
+      required: [text]
+
+    PhishingAnalyzeResult:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [safe, suspicious, likely_phishing]
+        confidence:
+          type: number
+        indicators:
+          type: array
+          items:
+            type: string
+        recommendation:
+          type: string
+        summary:
+          type: string
+      required: [verdict, confidence, indicators, recommendation, summary]
+
+    HashBody:
+      type: object
+      properties:
+        text:
+          type: string
+        algorithms:
+          type: array
+          items:
+            type: string
+            enum: [md5, sha1, sha256, sha512]
+          default: [md5, sha1, sha256, sha512]
+      required: [text]
+
+    HashResult:
+      type: object
+      properties:
+        results:
+          type: object
+          additionalProperties:
+            type: string
+      required: [results]
+
+    EncodeBody:
+      type: object
+      properties:
+        text:
+          type: string
+        operation:
+          type: string
+          enum: [base64-encode, base64-decode, url-encode, url-decode, hex-encode, hex-decode]
+      required: [text, operation]
+
+    EncodeResult:
+      type: object
+      properties:
+        result:
+          type: string
+      required: [result]
+
+    CveEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        published:
+          type: string
+        summary:
+          type: string
+        severity:
+          type:
+            - string
+            - "null"
+        score:
+          type:
+            - number
+            - "null"
+        url:
+          type: string
+      required: [id, published, summary, url]
+
+    BreachCheckResult:
+      type: object
+      properties:
+        breached:
+          type: boolean
+        count:
+          type: integer
+        message:
+          type: string
+      required: [breached, count, message]
+
+    Shortcut:
+      type: object
+      properties:
+        id:
+          type: integer
+        trigger:
+          type: string
+        url:
+          type: string
+        label:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, trigger, url, label, createdAt]
+
+    CreateShortcutBody:
+      type: object
+      properties:
+        trigger:
+          type: string
+          minLength: 1
+        url:
+          type: string
+          minLength: 4
+        label:
+          type: string
+          minLength: 1
+      required: [trigger, url, label]
+
+    Macro:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        trigger:
+          type: string
+        urls:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, trigger, urls, createdAt]
+
+    CreateMacroBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        trigger:
+          type: string
+          minLength: 1
+        urls:
+          type: array
+          items:
+            type: string
+            minLength: 4
+          minItems: 1
+      required: [name, trigger, urls]
+
+    UserPrefs:
+      type: object
+      properties:
+        wakeWord:
+          type: string
+        persona:
+          type: string
+          enum: [jarvis, friday, edith]
+        voice:
+          type: string
+        ttsEnabled:
+          type: boolean
+        wakeListenEnabled:
+          type: boolean
+        theme:
+          type: string
+          enum: [hud, terminal]
+        language:
+          type: string
+      required:
+        - wakeWord
+        - persona
+        - voice
+        - ttsEnabled
+        - wakeListenEnabled
+        - theme
+        - language
+
+    UpdateUserPrefsBody:
+      type: object
+      properties:
+        wakeWord:
+          type: string
+          minLength: 1
+        persona:
+          type: string
+          enum: [jarvis, friday, edith]
+        voice:
+          type: string
+        ttsEnabled:
+          type: boolean
+        wakeListenEnabled:
+          type: boolean
+        theme:
+          type: string
+          enum: [hud, terminal]
+        language:
+          type: string
+
+    QuickResolveBody:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+      required: [text]
+
+    QuickResolveAction:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [open_url, open_urls, search, security_tool, none]
+        urls:
+          type: array
+          items:
+            type: string
+        query:
+          type:
+            - string
+            - "null"
+        tool:
+          type:
+            - string
+            - "null"
+        target:
+          type:
+            - string
+            - "null"
+      required: [type, urls]
+
+    QuickResolveResult:
+      type: object
+      properties:
+        action:
+          $ref: "#/components/schemas/QuickResolveAction"
+        message:
+          type: string
+      required: [action, message]

@@ -1,8 +1,24 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import conversationsRouter from "./conversations";
+import chatRouter from "./chat";
+import voiceRouter from "./voice";
+import securityRouter from "./security";
+import shortcutsRouter from "./shortcuts";
+import macrosRouter from "./macros";
+import prefsRouter from "./prefs";
+import quickResolveRouter from "./quick-resolve";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use("/conversations", conversationsRouter);
+router.use("/conversations", chatRouter);
+router.use("/", voiceRouter);
+router.use("/security", securityRouter);
+router.use("/shortcuts", shortcutsRouter);
+router.use("/macros", macrosRouter);
+router.use("/prefs", prefsRouter);
+router.use("/quick-resolve", quickResolveRouter);
 
 export default router;

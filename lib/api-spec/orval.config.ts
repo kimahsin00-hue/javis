@@ -48,10 +48,9 @@ export default defineConfig({
       },
     },
     output: {
-      workspace: apiZodSrc,
       client: "zod",
-      target: "generated",
-      schemas: { path: "generated/types", type: "typescript" },
+      target: path.resolve(apiZodSrc, "generated", "api.ts"),
+      schemas: path.resolve(apiZodSrc, "generated", "types"),
       mode: "split",
       clean: true,
       prettier: true,
