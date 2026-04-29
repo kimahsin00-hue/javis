@@ -6,11 +6,15 @@ import {
   useSearchCve, useCheckBreach, getCheckBreachQueryKey, getSearchCveQueryKey,
   useLookupIp, useLookupDns, useCheckSsl,
 } from "@workspace/api-client-react";
-import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock } from "lucide-react";
+import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock, KeyRound, Send, FileJson, Regex, GitCompare } from "lucide-react";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { recordToolUse } from "@/lib/usage-stats";
+import { JwtTool, HttpTool, JsonTool, RegexTool, DiffTool } from "@/components/dev-tools";
 
-type ToolType = "url" | "phishing" | "password" | "hash" | "encode" | "cve" | "breach" | "ip" | "dns" | "ssl";
+type ToolType =
+  | "url" | "phishing" | "password" | "hash" | "encode"
+  | "cve" | "breach" | "ip" | "dns" | "ssl"
+  | "jwt" | "http" | "json" | "regex" | "diff";
 
 export default function ToolsPage() {
   const [location, setLocation] = useLocation();
@@ -37,6 +41,12 @@ export default function ToolsPage() {
         <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">취약점</div>
         <ToolNavItem id="cve" label="CVE 검색" icon={<Shield className="w-4 h-4" />} active={activeTool === "cve"} />
         <ToolNavItem id="breach" label="유출 확인" icon={<AlertTriangle className="w-4 h-4" />} active={activeTool === "breach"} />
+        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">개발자 유틸</div>
+        <ToolNavItem id="jwt" label="JWT 디코더" icon={<KeyRound className="w-4 h-4" />} active={activeTool === "jwt"} />
+        <ToolNavItem id="http" label="HTTP 변환기" icon={<Send className="w-4 h-4" />} active={activeTool === "http"} />
+        <ToolNavItem id="json" label="JSON 도구" icon={<FileJson className="w-4 h-4" />} active={activeTool === "json"} />
+        <ToolNavItem id="regex" label="정규식 테스터" icon={<Regex className="w-4 h-4" />} active={activeTool === "regex"} />
+        <ToolNavItem id="diff" label="Diff 비교" icon={<GitCompare className="w-4 h-4" />} active={activeTool === "diff"} />
       </div>
 
       {/* Main Content */}
@@ -52,6 +62,11 @@ export default function ToolsPage() {
           {activeTool === "encode" && <EncodeTool initialTarget={initialTarget} />}
           {activeTool === "cve" && <CveTool initialTarget={initialTarget} />}
           {activeTool === "breach" && <BreachTool initialTarget={initialTarget} />}
+          {activeTool === "jwt" && <JwtTool />}
+          {activeTool === "http" && <HttpTool />}
+          {activeTool === "json" && <JsonTool />}
+          {activeTool === "regex" && <RegexTool />}
+          {activeTool === "diff" && <DiffTool />}
         </div>
       </div>
     </div>
