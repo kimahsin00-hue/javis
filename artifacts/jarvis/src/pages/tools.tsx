@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock } from "lucide-react";
 import { RadarLoader } from "@/components/ui/radar-loader";
+import { recordToolUse } from "@/lib/usage-stats";
 
 type ToolType = "url" | "phishing" | "password" | "hash" | "encode" | "cve" | "breach" | "ip" | "dns" | "ssl";
 
@@ -83,7 +84,7 @@ function UrlScanTool({ initialTarget }: { initialTarget: string }) {
 
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
-    if (url) scan.mutate({ data: { url } });
+    if (url) { recordToolUse("URL 스캔"); scan.mutate({ data: { url } }); }
   };
 
   return (
@@ -140,10 +141,11 @@ function PasswordTool() {
   const gen = useGeneratePassword();
 
   const handleCheck = () => {
-    if (pwd) check.mutate({ data: { password: pwd } });
+    if (pwd) { recordToolUse("비밀번호 점검"); check.mutate({ data: { password: pwd } }); }
   };
 
   const handleGen = () => {
+    recordToolUse("비밀번호 생성");
     gen.mutate({ data: { length: 16, useSymbols: true, useNumbers: true, useUppercase: true, useLowercase: true } }, {
       onSuccess: (res) => {
         setPwd(res.password);
@@ -213,7 +215,7 @@ function PhishingTool({ initialTarget }: { initialTarget: string }) {
       
       <textarea value={text} onChange={e => setText(e.target.value)} placeholder="이메일이나 메시지 본문 붙여넣기..." className="w-full h-40 bg-black/40 border border-border p-3 text-sm outline-none focus:border-primary resize-none" />
       
-      <button onClick={() => analyze.mutate({ data: { text }})} disabled={analyze.isPending || !text} className="w-full py-3 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 disabled:opacity-50">분석 실행</button>
+      <button onClick={() => { recordToolUse("피싱 분석"); analyze.mutate({ data: { text }}); }} disabled={analyze.isPending || !text} className="w-full py-3 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 disabled:opacity-50">분석 실행</button>
 
       {analyze.isPending && <div className="py-10 flex justify-center"><RadarLoader /></div>}
 
@@ -244,7 +246,7 @@ function HashTool({ initialTarget }: { initialTarget: string }) {
   const hash = useComputeHash();
 
   const handleCompute = () => {
-    if (text) hash.mutate({ data: { text, algorithms: ["md5", "sha1", "sha256", "sha512"] } });
+    if (text) { recordToolUse("해시 연산"); hash.mutate({ data: { text, algorithms: ["md5", "sha1", "sha256", "sha512"] } }); }
   };
 
   return (
@@ -275,7 +277,7 @@ function EncodeTool({ initialTarget }: { initialTarget: string }) {
   const enc = useEncodeText();
 
   const handleProcess = () => {
-    if (text) enc.mutate({ data: { text, operation: op } });
+    if (text) { recordToolUse("인코딩"); enc.mutate({ data: { text, operation: op } }); }
   };
 
   return (
@@ -357,7 +359,7 @@ function IpTool({ initialTarget }: { initialTarget: string }) {
 
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (ip.trim()) lookup.mutate({ data: { target: ip.trim() } });
+    if (ip.trim()) { recordToolUse("IP 조회"); lookup.mutate({ data: { target: ip.trim() } }); }
   };
 
   return (
@@ -406,7 +408,7 @@ function DnsTool({ initialTarget }: { initialTarget: string }) {
 
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (domain.trim()) lookup.mutate({ data: { domain: domain.trim(), type: recType as any } });
+    if (domain.trim()) { recordToolUse("DNS 조회"); lookup.mutate({ data: { domain: domain.trim(), type: recType as any } }); }
   };
 
   const TYPE_COLORS: Record<string, string> = {
@@ -456,7 +458,7 @@ function SslTool({ initialTarget }: { initialTarget: string }) {
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
-    if (host.trim()) check.mutate({ data: { hostname: host.trim().replace(/^https?:\/\//, "") } });
+    if (host.trim()) { recordToolUse("SSL 점검"); check.mutate({ data: { hostname: host.trim().replace(/^https?:\/\//, "") } }); }
   };
 
   return (
