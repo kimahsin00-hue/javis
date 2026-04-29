@@ -468,11 +468,11 @@ export default function HudPage() {
   return (
     <div className="flex h-full w-full">
       {/* Left Sidebar - Chat History */}
-      <div className="w-56 border-r border-border bg-black/40 flex flex-col flex-shrink-0">
-        <div className="p-3 border-b border-border flex justify-between items-center">
-          <span className="text-xs font-bold text-primary uppercase tracking-widest">세션</span>
-          <button onClick={handleCreate} disabled={createConvo.isPending} className="p-1 hover:bg-primary/20 text-primary rounded transition-colors" title="새 세션 (Ctrl+N)">
-            <Plus className="w-4 h-4" />
+      <div className="w-60 border-r border-border bg-black/40 flex flex-col flex-shrink-0">
+        <div className="hud-section-header flex justify-between items-center">
+          <span>◆ 대화 세션 / SESSIONS</span>
+          <button onClick={handleCreate} disabled={createConvo.isPending} className="p-1 hover:bg-primary/20 text-primary transition-colors border border-primary/30" title="새 세션 (Ctrl+N)">
+            <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -483,10 +483,10 @@ export default function HudPage() {
               <div
                 key={c.id}
                 onClick={() => setActiveId(c.id)}
-                className={`group p-2 flex justify-between items-center cursor-pointer rounded border transition-colors ${
+                className={`group px-2.5 py-2 flex justify-between items-center cursor-pointer border-l-2 transition-all ${
                   activeId === c.id
-                  ? "bg-primary/10 border-primary/40 text-primary hud-glow"
-                  : "bg-transparent border-transparent text-muted-foreground hover:bg-white/5"
+                  ? "bg-primary/10 border-primary text-primary hud-glow"
+                  : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:border-primary/40"
                 }`}
               >
                 <span className="text-xs truncate">{c.title || "New Session"}</span>
@@ -566,8 +566,35 @@ export default function HudPage() {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {!activeId ? (
-            <div className="flex h-full items-center justify-center text-muted-foreground font-mono">
-              [ 수신 대기 중 / AWAITING SIGNAL ]
+            <div className="flex h-full items-center justify-center">
+              <div className="text-center space-y-6">
+                <div className="relative w-40 h-40 mx-auto">
+                  <div className="absolute inset-0 border border-primary/30 rounded-full" />
+                  <div className="absolute inset-3 border border-primary/20 rounded-full" />
+                  <div className="absolute inset-6 border border-primary/15 rounded-full" />
+                  <div className="absolute inset-10 border border-primary/10 rounded-full" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-3 h-3 bg-primary rounded-full animate-radar-ping" />
+                  </div>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-2 h-2 bg-primary rounded-full hud-glow-strong" />
+                  </div>
+                  {/* Crosshair */}
+                  <div className="absolute top-1/2 left-0 right-0 h-px bg-primary/20" />
+                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-primary/20" />
+                </div>
+                <div className="space-y-2">
+                  <div className="text-xs tracking-[0.3em] text-primary/80 hud-glow font-mono uppercase">▸ 수신 대기 중 ◂</div>
+                  <div className="text-[10px] tracking-widest text-muted-foreground font-mono uppercase">AWAITING SIGNAL · NEW SESSION TO BEGIN</div>
+                  <button
+                    onClick={handleCreate}
+                    disabled={createConvo.isPending}
+                    className="mt-4 px-4 py-2 bg-primary/10 border border-primary/40 text-primary hover:bg-primary/20 hud-interactive text-xs tracking-widest uppercase font-bold inline-flex items-center gap-2"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> 새 세션 시작 <kbd className="text-[9px] opacity-60 ml-2">Ctrl+N</kbd>
+                  </button>
+                </div>
+              </div>
             </div>
           ) : loadingChat ? (
             <div className="flex h-full items-center justify-center"><RadarLoader /></div>
@@ -641,11 +668,13 @@ export default function HudPage() {
         </div>
 
         {/* Input Area */}
-        <div className="p-4 bg-black/60 border-t border-border backdrop-blur-md">
+        <div className="px-4 pt-3 pb-3 bg-gradient-to-t from-black/80 via-black/60 to-transparent border-t border-primary/30 backdrop-blur-md relative">
+          {/* Top accent line */}
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
           {isVoiceListening && (
             <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 text-xs text-primary animate-pulse">
               <Mic className="w-3.5 h-3.5" />
-              <span>듣는 중... (Space 키 떼거나 마이크 클릭으로 종료)</span>
+              <span className="tracking-widest uppercase">음성 수신 중... (Space 떼거나 마이크 클릭)</span>
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="relative max-w-4xl mx-auto flex items-end gap-2">
@@ -673,8 +702,8 @@ export default function HudPage() {
                   }
                 }}
                 disabled={!activeId || isStreaming}
-                placeholder={isVoiceListening ? "음성 인식 중..." : "명령어 입력... (Enter 전송 | Ctrl+K 커맨드바 | Space PTT)"}
-                className="w-full bg-black/40 border border-primary/30 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary block p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[44px] max-h-32"
+                placeholder={isVoiceListening ? "음성 인식 중..." : "▸ 명령어 입력... (Enter 전송 | Shift+Enter 줄바꿈)"}
+                className="w-full bg-black/60 border border-primary/40 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary focus:shadow-[0_0_20px_rgba(0,229,255,0.2)] block p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[48px] max-h-32 transition-shadow font-mono-numeric"
                 rows={1}
               />
             </div>

@@ -1,10 +1,13 @@
 import { Link, useLocation } from "wouter";
-import { Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX, StickyNote, Database, Crosshair } from "lucide-react";
+import {
+  Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
+  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock,
+} from "lucide-react";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
 import { CommandBar } from "./command-bar";
 import { useWakeWord } from "@/lib/wake-word";
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useHotkeys } from "@/lib/hotkeys";
 
@@ -13,6 +16,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { data: prefs } = useGetPrefs();
   const { toast } = useToast();
   const cmdBarRef = useRef<HTMLInputElement>(null);
+  const [now, setNow] = useState<Date>(new Date());
+  const [online, setOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
 
   const wakeWord = prefs?.wakeWord || "자비스";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -50,6 +55,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [error, toast]);
 
+  // Live system clock (KST display)
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Online/offline tracking
+  useEffect(() => {
+    const goOn = () => setOnline(true);
+    const goOff = () => setOnline(false);
+    window.addEventListener("online", goOn);
+    window.addEventListener("offline", goOff);
+    return () => {
+      window.removeEventListener("online", goOn);
+      window.removeEventListener("offline", goOff);
+    };
+  }, []);
+
   const handleFocusCommandBar = useCallback(() => {
     const input = document.querySelector<HTMLInputElement>("[data-cmdbar]");
     input?.focus();
@@ -79,64 +102,124 @@ export function Layout({ children }: { children: React.ReactNode }) {
     onPttEnd: handlePttEnd,
   });
 
+  const kst = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(now);
+  const kstDate = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  }).format(now);
+
+  // System status indicator state
+  const sysStatus = !online
+    ? { label: "OFFLINE", color: "text-destructive", dotClass: "text-destructive" }
+    : isListening
+      ? { label: "LISTENING", color: "text-primary", dotClass: "text-primary" }
+      : prefs?.wakeListenEnabled
+        ? { label: "READY", color: "text-secondary", dotClass: "text-secondary" }
+        : { label: "STANDBY", color: "text-muted-foreground", dotClass: "text-muted-foreground" };
+
   return (
-    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden font-mono-numeric hud-border">
-      
+    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden font-mono-numeric crt-flicker">
+
       {/* Sidebar */}
-      <aside className="w-64 border-r border-border flex flex-col bg-background/80 backdrop-blur-sm z-10">
-        <div className="h-16 flex items-center px-4 border-b border-border hud-glow">
-          <Terminal className="w-6 h-6 mr-2 text-primary" />
-          <h1 className="text-xl font-bold tracking-widest text-primary uppercase">ZEZE1 OS</h1>
+      <aside className="w-64 border-r border-border flex flex-col bg-sidebar/85 backdrop-blur-md z-10 relative">
+        {/* Logo + system status */}
+        <div className="h-16 flex items-center justify-between px-4 border-b border-border relative">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Terminal className="w-6 h-6 text-primary hud-glow-strong" />
+              <span className="absolute -top-0.5 -right-0.5 status-dot text-primary" style={{ width: 6, height: 6 }} />
+            </div>
+            <h1 className="text-lg font-bold tracking-[0.2em] text-primary hud-glow-strong uppercase">ZEZE1<span className="text-secondary">::</span>OS</h1>
+          </div>
         </div>
-        
-        <nav className="flex-1 py-4 overflow-y-auto flex flex-col gap-1 px-2">
-          <NavItem href="/" icon={<Activity className="w-5 h-5" />} label="메인 콘솔 (대화)" active={location === "/"} />
-          <NavItem href="/tools" icon={<Shield className="w-5 h-5" />} label="보안 도구" active={location.startsWith("/tools")} />
-          <NavItem href="/lab" icon={<Crosshair className="w-5 h-5" />} label="실습 / Pentest Lab" active={location.startsWith("/lab")} />
-          <NavItem href="/ioc" icon={<Database className="w-5 h-5" />} label="IOC 관리" active={location.startsWith("/ioc")} />
-          <NavItem href="/shortcuts" icon={<Zap className="w-5 h-5" />} label="단축어 & 매크로" active={location.startsWith("/shortcuts")} />
-          <NavItem href="/notes" icon={<StickyNote className="w-5 h-5" />} label="메모 & 템플릿" active={location.startsWith("/notes")} />
+
+        {/* System status panel */}
+        <div className="px-3 py-3 border-b border-border space-y-2">
+          <div className="flex items-center justify-between text-[10px] tracking-widest uppercase">
+            <span className="text-muted-foreground">SYSTEM</span>
+            <span className={`flex items-center gap-1.5 ${sysStatus.color} font-bold`}>
+              <span className={`status-dot ${sysStatus.dotClass}`} />
+              {sysStatus.label}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-[9px]">
+            <StatusPill icon={<Cpu className="w-2.5 h-2.5" />} label="AI" ok />
+            <StatusPill icon={<Wifi className="w-2.5 h-2.5" />} label="NET" ok={online} />
+            <StatusPill icon={<Radio className="w-2.5 h-2.5" />} label="MIC" ok={!!prefs?.wakeListenEnabled && isListening} />
+          </div>
+        </div>
+
+        <nav className="flex-1 py-3 overflow-y-auto flex flex-col gap-3 px-2">
+          <NavGroup label="MAIN">
+            <NavItem href="/" icon={<Activity className="w-4 h-4" />} label="메인 콘솔" sub="대화" active={location === "/"} />
+          </NavGroup>
+
+          <NavGroup label="SECURITY">
+            <NavItem href="/tools" icon={<Shield className="w-4 h-4" />} label="보안 도구" sub="해시·DNS·IP" active={location.startsWith("/tools")} />
+            <NavItem href="/lab" icon={<Crosshair className="w-4 h-4" />} label="Pentest Lab" sub="실습 빌더" active={location.startsWith("/lab")} />
+            <NavItem href="/ioc" icon={<Database className="w-4 h-4" />} label="IOC 관리" sub="침해지표" active={location.startsWith("/ioc")} />
+          </NavGroup>
+
+          <NavGroup label="WORKSPACE">
+            <NavItem href="/shortcuts" icon={<Zap className="w-4 h-4" />} label="단축어 매크로" sub="자동화" active={location.startsWith("/shortcuts")} />
+            <NavItem href="/notes" icon={<StickyNote className="w-4 h-4" />} label="메모 템플릿" sub="스니펫" active={location.startsWith("/notes")} />
+          </NavGroup>
         </nav>
 
-        <div className="p-4 border-t border-border flex flex-col gap-3">
-          {/* Status Indicators */}
-          <div className="flex flex-col gap-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">페르소나</span>
-              <span className={`font-bold ${persona.color} hud-glow`}>{persona.name}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">호출어</span>
-              <span className="text-primary">{wakeWord}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">음성 합성</span>
-              {prefs?.ttsEnabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">마이크</span>
-              {prefs?.wakeListenEnabled ? (
-                isListening ? <Mic className="w-4 h-4 text-primary animate-pulse" /> : <Mic className="w-4 h-4 text-amber-500" />
-              ) : (
-                <MicOff className="w-4 h-4 text-muted-foreground" />
-              )}
-            </div>
-            {isListening && transcript && (
-              <div className="mt-1 p-2 bg-muted/50 rounded text-[10px] text-muted-foreground truncate border border-border">
-                {transcript}
-              </div>
-            )}
+        <div className="p-3 border-t border-border flex flex-col gap-2.5">
+          {/* Persona / wake word */}
+          <div className="space-y-1.5 text-xs">
+            <Row label="PERSONA" value={<span className={`font-bold ${persona.color} hud-glow`}>{persona.name}</span>} />
+            <Row label="WAKE" value={<span className="text-primary tracking-widest">{wakeWord}</span>} />
+            <Row
+              label="TTS"
+              value={prefs?.ttsEnabled
+                ? <Volume2 className="w-3.5 h-3.5 text-primary" />
+                : <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />}
+            />
+            <Row
+              label="MIC"
+              value={prefs?.wakeListenEnabled
+                ? (isListening
+                    ? <Mic className="w-3.5 h-3.5 text-primary animate-pulse" />
+                    : <Mic className="w-3.5 h-3.5 text-secondary" />)
+                : <MicOff className="w-3.5 h-3.5 text-muted-foreground" />}
+            />
           </div>
+
+          {isListening && transcript && (
+            <div className="p-1.5 bg-primary/5 border border-primary/20 text-[10px] text-primary/80 truncate">
+              <span className="text-muted-foreground/60 mr-1">▸</span>{transcript}
+            </div>
+          )}
 
           {/* Hotkey hints */}
-          <div className="text-[9px] text-muted-foreground/40 space-y-0.5">
-            <div>Ctrl+K 커맨드바 &nbsp;|&nbsp; Ctrl+M 마이크</div>
-            <div>Ctrl+N 새 세션 &nbsp;|&nbsp; Space PTT</div>
+          <div className="text-[9px] text-muted-foreground/50 space-y-0.5 pt-1 border-t border-border/50">
+            <div className="flex justify-between"><span>커맨드바</span><kbd className="text-primary/60">Ctrl+K</kbd></div>
+            <div className="flex justify-between"><span>마이크</span><kbd className="text-primary/60">Ctrl+M</kbd></div>
+            <div className="flex justify-between"><span>새 세션</span><kbd className="text-primary/60">Ctrl+N</kbd></div>
+            <div className="flex justify-between"><span>PTT</span><kbd className="text-primary/60">Space</kbd></div>
           </div>
 
-          <Link href="/settings" className="flex items-center justify-center gap-2 p-2 rounded bg-muted/30 hover:bg-muted/50 border border-border text-sm transition-colors text-muted-foreground hover:text-primary">
-            <Settings className="w-4 h-4" />
-            환경설정
+          <Link
+            href="/settings"
+            className={`flex items-center justify-center gap-2 p-2 border text-xs transition-all hud-interactive ${
+              location.startsWith("/settings")
+                ? "bg-primary/15 border-primary/40 text-primary hud-glow"
+                : "bg-muted/20 border-border text-muted-foreground hover:text-primary"
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span className="tracking-widest">환경설정</span>
           </Link>
         </div>
       </aside>
@@ -144,26 +227,83 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col relative z-0">
         <div className="hud-scanline" />
-        <div className="p-4 border-b border-border flex items-center justify-center bg-background/80 backdrop-blur-sm z-20">
-           <CommandBar ref={cmdBarRef} />
+
+        {/* Top bar */}
+        <div className="h-16 px-4 border-b border-border flex items-center gap-3 bg-background/85 backdrop-blur-md z-20 relative">
+          <CommandBar ref={cmdBarRef} />
+
+          {/* Right-side status */}
+          <div className="hidden md:flex items-center gap-3 pl-3 border-l border-border/60 text-[10px] tracking-widest uppercase whitespace-nowrap">
+            <div className="flex flex-col items-end leading-tight">
+              <span className="text-muted-foreground">{kstDate}</span>
+              <span className="text-primary hud-glow flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {kst} <span className="text-muted-foreground/60">KST</span>
+              </span>
+            </div>
+          </div>
         </div>
+
         <div className="flex-1 overflow-hidden relative">
-           {children}
+          {children}
         </div>
       </main>
     </div>
   );
 }
 
-function NavItem({ href, icon, label, active }: { href: string; icon: React.ReactNode; label: string; active: boolean }) {
+function StatusPill({ icon, label, ok }: { icon: React.ReactNode; label: string; ok: boolean }) {
   return (
-    <Link href={href} className={`flex items-center gap-3 px-3 py-2 rounded transition-all duration-200 border ${
-      active 
-      ? "bg-primary/10 border-primary/30 text-primary hud-glow" 
-      : "bg-transparent border-transparent text-muted-foreground hover:bg-white/5 hover:text-foreground"
-    }`}>
+    <div
+      className={`flex items-center justify-center gap-1 px-1 py-1 border tracking-widest font-bold ${
+        ok
+          ? "bg-primary/10 border-primary/40 text-primary"
+          : "bg-muted/10 border-border text-muted-foreground/60"
+      }`}
+    >
       {icon}
-      <span className="font-medium tracking-wide text-sm">{label}</span>
+      {label}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-[10px] tracking-widest uppercase text-muted-foreground">{label}</span>
+      <div className="flex items-center">{value}</div>
+    </div>
+  );
+}
+
+function NavGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="px-2 py-1 text-[9px] tracking-[0.2em] text-muted-foreground/60 font-bold uppercase">
+        ── {label} ──
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function NavItem({ href, icon, label, sub, active }: { href: string; icon: React.ReactNode; label: string; sub?: string; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`group flex items-center gap-2.5 px-2.5 py-2 border-l-2 transition-all duration-200 ${
+        active
+          ? "bg-primary/10 border-primary text-primary hud-glow"
+          : "border-transparent text-muted-foreground hover:bg-primary/5 hover:border-primary/30 hover:text-foreground"
+      }`}
+    >
+      <div className={`flex-shrink-0 ${active ? "text-primary" : "text-muted-foreground group-hover:text-primary/80"}`}>
+        {icon}
+      </div>
+      <div className="flex-1 min-w-0 leading-tight">
+        <div className="text-xs font-medium tracking-wide truncate">{label}</div>
+        {sub && <div className="text-[9px] tracking-widest uppercase opacity-60 truncate">{sub}</div>}
+      </div>
+      {active && <span className="text-primary text-xs hud-glow">▸</span>}
     </Link>
   );
 }

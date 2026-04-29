@@ -68,51 +68,51 @@
 
 @layer base {
   :root, .dark {
-    /* Always dark mode for JARVIS */
-    --background: 210 57% 3%;
-    --foreground: 186 100% 50%;
-    
-    --border: 186 100% 15%;
-    --input: 186 100% 15%;
+    /* Always dark mode for ZEZE1 */
+    --background: 215 60% 3%;
+    --foreground: 186 100% 60%;
+
+    --border: 186 80% 18%;
+    --input: 186 80% 18%;
     --ring: 186 100% 50%;
-    
-    --card: 210 50% 5%;
-    --card-foreground: 186 100% 50%;
-    --card-border: 186 100% 15%;
-    
-    --popover: 210 50% 5%;
-    --popover-foreground: 186 100% 50%;
-    --popover-border: 186 100% 15%;
-    
-    --primary: 186 100% 50%;
-    --primary-foreground: 210 100% 5%;
-    
-    --secondary: 35 100% 50%;
-    --secondary-foreground: 210 100% 5%;
-    
-    --muted: 186 100% 10%;
-    --muted-foreground: 186 50% 40%;
-    
-    --accent: 186 100% 15%;
-    --accent-foreground: 186 100% 70%;
-    
-    --destructive: 0 100% 50%;
+
+    --card: 213 55% 5%;
+    --card-foreground: 186 100% 60%;
+    --card-border: 186 80% 18%;
+
+    --popover: 213 55% 5%;
+    --popover-foreground: 186 100% 60%;
+    --popover-border: 186 80% 18%;
+
+    --primary: 186 100% 55%;
+    --primary-foreground: 215 100% 5%;
+
+    --secondary: 35 100% 55%;
+    --secondary-foreground: 215 100% 5%;
+
+    --muted: 186 80% 10%;
+    --muted-foreground: 186 40% 50%;
+
+    --accent: 186 100% 18%;
+    --accent-foreground: 186 100% 75%;
+
+    --destructive: 0 100% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --chart-1: 186 100% 50%;
-    --chart-2: 35 100% 50%;
-    --chart-3: 130 100% 50%;
-    --chart-4: 280 100% 50%;
-    --chart-5: 0 100% 50%;
+    --chart-1: 186 100% 55%;
+    --chart-2: 35 100% 55%;
+    --chart-3: 130 100% 55%;
+    --chart-4: 280 100% 60%;
+    --chart-5: 340 100% 60%;
 
-    --sidebar: 210 50% 4%;
-    --sidebar-foreground: 186 100% 60%;
-    --sidebar-border: 186 100% 15%;
-    --sidebar-primary: 186 100% 50%;
-    --sidebar-primary-foreground: 210 100% 5%;
-    --sidebar-accent: 186 100% 10%;
+    --sidebar: 215 55% 4%;
+    --sidebar-foreground: 186 100% 65%;
+    --sidebar-border: 186 80% 18%;
+    --sidebar-primary: 186 100% 55%;
+    --sidebar-primary-foreground: 215 100% 5%;
+    --sidebar-accent: 186 100% 12%;
     --sidebar-accent-foreground: 186 100% 80%;
-    --sidebar-ring: 186 100% 50%;
+    --sidebar-ring: 186 100% 55%;
 
     --app-font-sans: 'Inter', sans-serif;
     --app-font-serif: Georgia, serif;
@@ -132,17 +132,56 @@
     @apply border-border;
   }
 
+  html, body {
+    overscroll-behavior: none;
+  }
+
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    /* HUD Grid background */
-    background-image: 
-      linear-gradient(to right, rgba(0, 229, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
-    background-size: 40px 40px;
-    background-position: center center;
+    background-color: hsl(215 60% 3%);
+    background-image:
+      radial-gradient(ellipse at top, rgba(0, 229, 255, 0.06), transparent 60%),
+      radial-gradient(ellipse at bottom, rgba(255, 166, 0, 0.04), transparent 60%),
+      linear-gradient(to right, rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-position: center top, center bottom, center center, center center;
     background-attachment: fixed;
   }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.55) 100%);
+    z-index: 1;
+  }
+
+  /* Custom scrollbar */
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: rgba(0, 229, 255, 0.03);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(0, 229, 255, 0.18);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 229, 255, 0.35);
+  }
+
+  /* Selection */
+  ::selection {
+    background: rgba(0, 229, 255, 0.35);
+    color: white;
+  }
 }
+
+/* === HUD Components === */
 
 .hud-border {
   position: relative;
@@ -159,6 +198,77 @@
   pointer-events: none;
 }
 
+/* Panel with corner brackets - main building block */
+.hud-panel {
+  position: relative;
+  background: linear-gradient(180deg, rgba(0, 18, 28, 0.6), rgba(0, 8, 14, 0.4));
+  border: 1px solid rgba(0, 229, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 229, 255, 0.08),
+    inset 0 0 30px rgba(0, 229, 255, 0.03),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.hud-panel::before,
+.hud-panel::after,
+.hud-panel > .corner-tl,
+.hud-panel > .corner-tr,
+.hud-panel > .corner-bl,
+.hud-panel > .corner-br {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: rgba(0, 229, 255, 0.7);
+  pointer-events: none;
+}
+
+.hud-panel::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+
+.hud-panel::after {
+  top: -1px;
+  right: -1px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+
+.hud-panel-corners-bottom::before {
+  bottom: -1px;
+  left: -1px;
+  top: auto;
+  border-top: none;
+  border-bottom: 2px solid rgba(0, 229, 255, 0.7);
+  border-left: 2px solid rgba(0, 229, 255, 0.7);
+}
+.hud-panel-corners-bottom::after {
+  bottom: -1px;
+  right: -1px;
+  top: auto;
+  border-top: none;
+  border-bottom: 2px solid rgba(0, 229, 255, 0.7);
+  border-right: 2px solid rgba(0, 229, 255, 0.7);
+}
+
+/* Sci-fi section header */
+.hud-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(0, 229, 255, 0.7);
+  padding: 6px 10px;
+  border-left: 2px solid rgba(0, 229, 255, 0.6);
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), transparent 70%);
+}
+
 .hud-glow {
   text-shadow: 0 0 5px rgba(0, 229, 255, 0.5), 0 0 10px rgba(0, 229, 255, 0.3);
 }
@@ -167,20 +277,32 @@
   text-shadow: 0 0 5px rgba(255, 166, 0, 0.5), 0 0 10px rgba(255, 166, 0, 0.3);
 }
 
+.hud-glow-green {
+  text-shadow: 0 0 5px rgba(0, 255, 130, 0.5), 0 0 10px rgba(0, 255, 130, 0.3);
+}
+
+.hud-glow-strong {
+  text-shadow:
+    0 0 4px rgba(0, 229, 255, 0.9),
+    0 0 12px rgba(0, 229, 255, 0.55),
+    0 0 24px rgba(0, 229, 255, 0.3);
+}
+
 .hud-scanline {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  height: 10px;
-  background: linear-gradient(to bottom, transparent, rgba(0, 229, 255, 0.2), transparent);
-  animation: scanline 4s linear infinite;
+  height: 60px;
+  background: linear-gradient(to bottom, transparent, rgba(0, 229, 255, 0.12), transparent);
+  animation: scanline 6s linear infinite;
   pointer-events: none;
   z-index: 50;
+  opacity: 0.6;
 }
 
 @keyframes scanline {
-  0% { transform: translateY(-10px); }
+  0% { transform: translateY(-60px); }
   100% { transform: translateY(100vh); }
 }
 
@@ -193,7 +315,123 @@
   animation: radar-ping 1.5s ease-out infinite;
 }
 
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
+  50% { opacity: 0.6; box-shadow: 0 0 0 4px transparent; }
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes border-flow {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 200% 0%; }
+}
+
+.hud-border-flow {
+  position: relative;
+}
+.hud-border-flow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 229, 255, 0.5) 25%,
+    transparent 50%,
+    rgba(0, 229, 255, 0.5) 75%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: border-flow 4s linear infinite;
+  pointer-events: none;
+}
+
+/* Mini bar meters */
+.meter-bar {
+  position: relative;
+  height: 4px;
+  background: rgba(0, 229, 255, 0.08);
+  overflow: hidden;
+}
+.meter-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.4), rgba(0, 229, 255, 0.9));
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+  transition: width 0.6s ease;
+}
+.meter-bar.amber > span {
+  background: linear-gradient(90deg, rgba(255, 166, 0, 0.4), rgba(255, 166, 0, 0.9));
+  box-shadow: 0 0 8px rgba(255, 166, 0, 0.6);
+}
+.meter-bar.green > span {
+  background: linear-gradient(90deg, rgba(0, 255, 130, 0.4), rgba(0, 255, 130, 0.9));
+  box-shadow: 0 0 8px rgba(0, 255, 130, 0.6);
+}
+
+/* Subtle hover lift on interactive panels */
+.hud-interactive {
+  transition: all 0.25s ease;
+}
+.hud-interactive:hover {
+  border-color: rgba(0, 229, 255, 0.5) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 229, 255, 0.15),
+    inset 0 0 30px rgba(0, 229, 255, 0.06),
+    0 0 20px rgba(0, 229, 255, 0.15);
+}
+
+/* Sci-fi divider */
+.hud-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.4), transparent);
+  margin: 8px 0;
+}
+
+/* Code blocks inside markdown should match theme */
+.prose code {
+  background: rgba(0, 229, 255, 0.08) !important;
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  color: rgba(0, 229, 255, 0.95) !important;
+  padding: 1px 6px;
+  font-size: 0.85em;
+}
+.prose pre {
+  background: rgba(0, 8, 14, 0.7) !important;
+  border: 1px solid rgba(0, 229, 255, 0.2) !important;
+}
+.prose pre code {
+  background: transparent !important;
+  border: none;
+  padding: 0;
+}
+
 .font-mono-numeric {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle CRT flicker on top-level container */
+@keyframes crt-flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.985; }
+}
+
+.crt-flicker {
+  animation: crt-flicker 6s ease-in-out infinite;
 }
