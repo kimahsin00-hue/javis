@@ -15,11 +15,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const wakeWord = prefs?.wakeWord || "자비스";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
 
-  const { isListening, transcript, startListening, stopListening, error } = useWakeWord(wakeWord, (cmd) => {
-    // Handle wake word command here or dispatch event
-    const event = new CustomEvent("wake-word-command", { detail: { command: cmd } });
-    window.dispatchEvent(event);
-  });
+  const { isListening, transcript, startListening, stopListening, error } = useWakeWord(
+    wakeWord,
+    (cmd) => {
+      const event = new CustomEvent("wake-word-command", { detail: { command: cmd } });
+      window.dispatchEvent(event);
+    },
+    prefs?.micDeviceId,
+  );
 
   useEffect(() => {
     if (prefs?.wakeListenEnabled) {

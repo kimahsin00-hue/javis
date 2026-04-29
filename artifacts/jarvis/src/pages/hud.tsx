@@ -3,6 +3,7 @@ import { useListConversations, useGetConversation, useCreateConversation, useDel
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
+import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { Send, Plus, Trash2, Mic } from "lucide-react";
 import { PERSONAS } from "@/lib/personas";
@@ -96,6 +97,9 @@ export default function HudPage() {
         const url = URL.createObjectURL(blob);
         if (audioRef.current) {
           audioRef.current.src = url;
+          if (prefs.speakerDeviceId) {
+            await setAudioOutput(audioRef.current, prefs.speakerDeviceId);
+          }
           audioRef.current.play();
         }
       }

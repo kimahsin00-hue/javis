@@ -334,6 +334,9 @@ export const GetPrefsResponse = zod.object({
   wakeListenEnabled: zod.boolean(),
   theme: zod.enum(["hud", "terminal"]),
   language: zod.string(),
+  micDeviceId: zod.string().nullish(),
+  speakerDeviceId: zod.string().nullish(),
+  micGain: zod.number().nullish(),
 });
 
 /**
@@ -348,6 +351,9 @@ export const UpdatePrefsBody = zod.object({
   wakeListenEnabled: zod.boolean().optional(),
   theme: zod.enum(["hud", "terminal"]).optional(),
   language: zod.string().optional(),
+  micDeviceId: zod.string().nullish(),
+  speakerDeviceId: zod.string().nullish(),
+  micGain: zod.number().optional(),
 });
 
 export const UpdatePrefsResponse = zod.object({
@@ -358,6 +364,9 @@ export const UpdatePrefsResponse = zod.object({
   wakeListenEnabled: zod.boolean(),
   theme: zod.enum(["hud", "terminal"]),
   language: zod.string(),
+  micDeviceId: zod.string().nullish(),
+  speakerDeviceId: zod.string().nullish(),
+  micGain: zod.number().nullish(),
 });
 
 /**

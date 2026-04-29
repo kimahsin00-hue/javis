@@ -14,6 +14,9 @@ const PREF_KEYS = [
   "wakeListenEnabled",
   "theme",
   "language",
+  "micDeviceId",
+  "speakerDeviceId",
+  "micGain",
 ] as const;
 
 async function loadPrefs() {
@@ -37,6 +40,9 @@ async function loadPrefs() {
         : DEFAULT_PREFS.wakeListenEnabled,
     theme: (map.theme as string) ?? DEFAULT_PREFS.theme,
     language: (map.language as string) ?? DEFAULT_PREFS.language,
+    micDeviceId: (map.micDeviceId as string | null) ?? null,
+    speakerDeviceId: (map.speakerDeviceId as string | null) ?? null,
+    micGain: typeof map.micGain === "number" ? map.micGain : 1,
   };
 }
 

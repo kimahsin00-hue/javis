@@ -288,6 +288,9 @@ export interface UserPrefs {
   wakeListenEnabled: boolean;
   theme: UserPrefsTheme;
   language: string;
+  micDeviceId?: string | null;
+  speakerDeviceId?: string | null;
+  micGain?: number | null;
 }
 
 export type UpdateUserPrefsBodyPersona =
@@ -316,6 +319,9 @@ export interface UpdateUserPrefsBody {
   wakeListenEnabled?: boolean;
   theme?: UpdateUserPrefsBodyTheme;
   language?: string;
+  micDeviceId?: string | null;
+  speakerDeviceId?: string | null;
+  micGain?: number;
 }
 
 export interface QuickResolveBody {

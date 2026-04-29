@@ -17,4 +17,7 @@ export interface UpdateUserPrefsBody {
   wakeListenEnabled?: boolean;
   theme?: UpdateUserPrefsBodyTheme;
   language?: string;
+  micDeviceId?: string | null;
+  speakerDeviceId?: string | null;
+  micGain?: number;
 }

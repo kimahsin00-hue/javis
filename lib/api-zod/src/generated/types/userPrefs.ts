@@ -16,4 +16,7 @@ export interface UserPrefs {
   wakeListenEnabled: boolean;
   theme: UserPrefsTheme;
   language: string;
+  micDeviceId?: string | null;
+  speakerDeviceId?: string | null;
+  micGain?: number | null;
 }

@@ -834,6 +834,15 @@ components:
           enum: [hud, terminal]
         language:
           type: string
+        micDeviceId:
+          type: string
+          nullable: true
+        speakerDeviceId:
+          type: string
+          nullable: true
+        micGain:
+          type: number
+          nullable: true
       required:
         - wakeWord
         - persona
@@ -863,6 +872,14 @@ components:
           enum: [hud, terminal]
         language:
           type: string
+        micDeviceId:
+          type: string
+          nullable: true
+        speakerDeviceId:
+          type: string
+          nullable: true
+        micGain:
+          type: number
 
     QuickResolveBody:
       type: object
