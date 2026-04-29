@@ -1,12 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useListConversations, useGetConversation, useCreateConversation, useDeleteConversation, getListConversationsQueryKey, getGetConversationQueryKey, useGetPrefs } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
 import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
-import { Send, Plus, Trash2, Mic } from "lucide-react";
+import { Send, Plus, Trash2, Mic, MicOff } from "lucide-react";
 import { PERSONAS } from "@/lib/personas";
+import { useToast } from "@/hooks/use-toast";
 
 export default function HudPage() {
   const queryClient = useQueryClient();
@@ -24,10 +25,66 @@ export default function HudPage() {
   const [input, setInput] = useState("");
   const [streamingDelta, setStreamingDelta] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isVoiceListening, setIsVoiceListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const { toast } = useToast();
 
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
+
+  const startVoiceInput = useCallback(async () => {
+    if (isVoiceListening) return;
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast({ title: "미지원 브라우저", description: "Chrome 또는 Edge에서 음성 입력을 사용해 주세요.", variant: "destructive" });
+      return;
+    }
+
+    // Request mic permission first so browser shows the popup
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: prefs?.micDeviceId ? { deviceId: { exact: prefs.micDeviceId } } : true
+      });
+      stream.getTracks().forEach(t => t.stop());
+      // Notify layout to retry wake-word too
+      window.dispatchEvent(new Event("mic-permission-granted"));
+    } catch {
+      toast({
+        title: "마이크 권한 필요",
+        description: "브라우저 주소창 왼쪽 자물쇠 아이콘 → 마이크 허용 후 다시 시도해 주세요.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "ko-KR";
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    setIsVoiceListening(true);
+
+    recognition.onresult = (event: any) => {
+      let text = "";
+      for (let i = 0; i < event.results.length; i++) {
+        text += event.results[i][0].transcript;
+      }
+      setInput(text);
+    };
+
+    recognition.onend = () => {
+      setIsVoiceListening(false);
+    };
+
+    recognition.onerror = (event: any) => {
+      setIsVoiceListening(false);
+      if (event.error !== "aborted" && event.error !== "no-speech") {
+        toast({ title: "음성 인식 오류", description: event.error, variant: "destructive" });
+      }
+    };
+
+    recognition.start();
+  }, [isVoiceListening, prefs?.micDeviceId, toast]);
 
   // Auto select first conversation or create one
   useEffect(() => {
@@ -218,11 +275,27 @@ export default function HudPage() {
 
         {/* Input Area */}
         <div className="p-4 bg-black/60 border-t border-border backdrop-blur-md">
+          {isVoiceListening && (
+            <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 text-xs text-primary animate-pulse">
+              <Mic className="w-3.5 h-3.5" />
+              <span>듣는 중... 말씀하세요. 끝나면 자동으로 텍스트로 변환됩니다.</span>
+            </div>
+          )}
           <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="relative max-w-4xl mx-auto flex items-end gap-2">
+            <button
+              type="button"
+              onClick={startVoiceInput}
+              disabled={!activeId || isStreaming}
+              title="클릭해서 음성 입력"
+              className={`p-3 border transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ${
+                isVoiceListening
+                  ? "bg-rose-500/30 border-rose-500 text-rose-400 animate-pulse"
+                  : "bg-primary/10 border-primary/40 text-primary hover:bg-primary/25"
+              }`}
+            >
+              {isVoiceListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
             <div className="flex-1 relative">
-              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                <Mic className={`w-4 h-4 ${isStreaming ? 'text-amber-500 animate-pulse' : 'text-primary/50'}`} />
-              </div>
               <textarea 
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -233,8 +306,8 @@ export default function HudPage() {
                   }
                 }}
                 disabled={!activeId || isStreaming}
-                placeholder="명령어 입력... (Enter로 전송)"
-                className="w-full bg-black/40 border border-primary/30 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary block pl-10 p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[44px] max-h-32"
+                placeholder={isVoiceListening ? "음성 인식 중..." : "명령어 입력... (Enter로 전송, 또는 왼쪽 마이크 클릭)"}
+                className="w-full bg-black/40 border border-primary/30 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary block p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[44px] max-h-32"
                 rows={1}
               />
             </div>
@@ -246,6 +319,9 @@ export default function HudPage() {
               <Send className="w-5 h-5" />
             </button>
           </form>
+          <p className="max-w-4xl mx-auto text-[10px] text-muted-foreground/40 mt-1.5 text-center">
+            마이크 버튼 클릭 → 말하기 → 자동 변환 → Enter 전송 &nbsp;|&nbsp; 또는 "자비스 [명령]" 상시 호출 (환경설정에서 권한 허용 필요)
+          </p>
         </div>
       </div>
     </div>

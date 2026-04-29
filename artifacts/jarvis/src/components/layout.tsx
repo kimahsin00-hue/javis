@@ -32,8 +32,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [prefs?.wakeListenEnabled, startListening, stopListening]);
 
+  // Retry wake-word listening when mic permission is granted (e.g. from click-to-talk)
   useEffect(() => {
-    if (error) {
+    const handlePermission = () => {
+      if (prefs?.wakeListenEnabled) {
+        startListening();
+      }
+    };
+    window.addEventListener("mic-permission-granted", handlePermission);
+    return () => window.removeEventListener("mic-permission-granted", handlePermission);
+  }, [prefs?.wakeListenEnabled, startListening]);
+
+  useEffect(() => {
+    // Only show toast for non-permission errors (permission errors handled via the mic button UX)
+    if (error && !error.includes("권한")) {
       toast({
         title: "음성 인식 오류",
         description: error,
