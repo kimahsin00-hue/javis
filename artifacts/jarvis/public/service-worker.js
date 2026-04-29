@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zeze1-cache-v3';
+const CACHE_NAME = 'zeze1-cache-v4';
 const STATIC_ASSETS = ['/favicon.svg', '/manifest.webmanifest', '/opengraph.jpg'];
 
 self.addEventListener('install', (event) => {

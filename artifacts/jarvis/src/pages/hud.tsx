@@ -6,6 +6,9 @@ import {
   useListShortcuts, useListMacros,
 } from "@workspace/api-client-react";
 import { buildTriggers, matchTrigger } from "@/lib/trigger-match";
+import { detectIntent, formatTimeNow, formatDateNow } from "@/lib/voice-intents";
+import { addNote as addStoredNote } from "@/lib/notes-store";
+import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
@@ -55,6 +58,7 @@ function CodeBlock({ children, className }: { children: string; className?: stri
 
 export default function HudPage() {
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const { data: conversations, isLoading: loadingConvos } = useListConversations();
   const createConvo = useCreateConversation();
   const deleteConvo = useDeleteConversation();
@@ -78,6 +82,7 @@ export default function HudPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const recognitionRef = useRef<any>(null);
+  const autoCreateRef = useRef<boolean>(false);
   const { toast } = useToast();
 
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -151,21 +156,30 @@ export default function HudPage() {
     }
   }, [isVoiceListening, prefs?.micDeviceId, toast]);
 
-  // Auto select first conversation or create one
+  // Auto select first conversation or create one (guarded — only one auto-create per page lifecycle)
   useEffect(() => {
-    if (!loadingConvos && conversations) {
-      if (conversations.length > 0 && !activeId) {
-        setActiveId(conversations[0].id);
-      } else if (conversations.length === 0 && !createConvo.isPending) {
-        createConvo.mutate({ data: { title: "New Session" } }, {
-          onSuccess: (c) => {
-            queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
-            setActiveId(c.id);
-          }
-        });
-      }
+    if (loadingConvos || !conversations) return;
+    if (conversations.length > 0) {
+      if (!activeId) setActiveId(conversations[0].id);
+      autoCreateRef.current = false; // reset guard once any session exists
+      return;
     }
-  }, [conversations, loadingConvos, activeId, createConvo, queryClient]);
+    if (autoCreateRef.current) return;
+    autoCreateRef.current = true;
+    createConvo.mutate(
+      { data: { title: "New Session" } },
+      {
+        onSuccess: (c) => {
+          queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+          setActiveId(c.id);
+        },
+        onError: () => {
+          autoCreateRef.current = false;
+        },
+      },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversations, loadingConvos, activeId]);
 
   // Scroll to bottom
   useEffect(() => {
@@ -177,6 +191,23 @@ export default function HudPage() {
     const handleWakeWord = async (e: any) => {
       const cmd: string = (e.detail?.command ?? "").trim();
       if (!activeId || isStreaming) return;
+
+      const speak = async (text: string) => {
+        try {
+          if (!prefs?.ttsEnabled) {
+            toast({ title: text });
+            return;
+          }
+          const blob = await fetchTtsBlob(text, persona.voice);
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          const cleanup = () => URL.revokeObjectURL(url);
+          audio.onended = cleanup;
+          audio.onerror = cleanup;
+          if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
+          audio.play().catch(cleanup);
+        } catch {}
+      };
 
       if (cmd) {
         // First, check if the spoken command matches a user trigger/macro
@@ -206,6 +237,62 @@ export default function HudPage() {
             }
           } catch {}
           return;
+        }
+
+        // Built-in voice intents (tool nav, memo, time, youtube, news, weather)
+        const intent = detectIntent(cmd);
+        if (intent) {
+          if (intent.type === "tool") {
+            setLocation(`/tools/${intent.tool}`);
+            await speak(`${intent.label} 화면으로 이동합니다.`);
+            toast({ title: `${intent.label} 이동`, description: cmd });
+            return;
+          }
+          if (intent.type === "note") {
+            const note = addStoredNote(intent.content);
+            await speak(`메모를 저장했습니다.`);
+            toast({ title: "메모 저장됨", description: note.content });
+            return;
+          }
+          if (intent.type === "time") {
+            await speak(`현재 시간은 ${formatTimeNow()} 입니다.`);
+            toast({ title: "현재 시간", description: formatTimeNow() });
+            return;
+          }
+          if (intent.type === "date") {
+            await speak(`오늘은 ${formatDateNow()} 입니다.`);
+            toast({ title: "오늘 날짜", description: formatDateNow() });
+            return;
+          }
+          if (intent.type === "youtube") {
+            const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(intent.query)}`;
+            window.open(url, "_blank");
+            await speak(`유튜브에서 ${intent.query} 를 검색합니다.`);
+            toast({ title: "유튜브 검색", description: intent.query });
+            return;
+          }
+          if (intent.type === "news") {
+            const url = `https://news.google.com/search?q=${encodeURIComponent(intent.query + " 뉴스")}&hl=ko`;
+            window.open(url, "_blank");
+            await speak(`${intent.query} 뉴스를 가져옵니다.`);
+            toast({ title: "뉴스 검색", description: intent.query });
+            // Also ask AI to summarize
+            handleSend(`${intent.query} 뉴스를 한국어로 5줄 이내로 요약해줘. 출처가 불확실하면 그렇게 말해줘.`);
+            return;
+          }
+          if (intent.type === "weather") {
+            const loc = intent.location || "현재 위치";
+            const url = `https://www.google.com/search?q=${encodeURIComponent(loc + " 날씨")}`;
+            window.open(url, "_blank");
+            await speak(`${loc} 날씨를 확인합니다.`);
+            return;
+          }
+          if (intent.type === "open_search") {
+            const url = `https://www.google.com/search?q=${encodeURIComponent(intent.query)}`;
+            window.open(url, "_blank");
+            await speak(`${intent.query} 검색합니다.`);
+            return;
+          }
         }
 
         // Wake word + command in one breath -> acknowledge briefly + send to AI
@@ -241,7 +328,7 @@ export default function HudPage() {
     };
     window.addEventListener("wake-word-command", handleWakeWord);
     return () => window.removeEventListener("wake-word-command", handleWakeWord);
-  }, [activeId, isStreaming, isVoiceListening, prefs?.ttsEnabled, prefs?.speakerDeviceId, persona.voice, startVoiceInput, toast, shortcuts, macros]);
+  }, [activeId, isStreaming, isVoiceListening, prefs?.ttsEnabled, prefs?.speakerDeviceId, persona.voice, startVoiceInput, toast, shortcuts, macros, setLocation]);
 
   // PTT hotkey events
   useEffect(() => {

@@ -1,12 +1,7 @@
 import { useState, useEffect } from "react";
 import { StickyNote, BookTemplate, Plus, Trash2, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-interface Note {
-  id: string;
-  content: string;
-  createdAt: string;
-}
+import { loadNotes, saveNotes, NOTES_UPDATED_EVENT, type Note } from "@/lib/notes-store";
 
 interface Template {
   id: string;
@@ -21,20 +16,7 @@ const DEFAULT_TEMPLATES: Template[] = [
   { id: "t4", name: "해시 조회", content: "다음 파일 해시를 분석해줘:\n[해시 값]\n\n알고리즘: MD5 / SHA1 / SHA256 (해당 항목 선택)" },
 ];
 
-const STORAGE_KEY_NOTES = "zeze1_notes";
 const STORAGE_KEY_TEMPLATES = "zeze1_templates";
-
-function loadNotes(): Note[] {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveNotes(notes: Note[]) {
-  localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(notes));
-}
 
 function loadTemplates(): Template[] {
   try {
@@ -59,17 +41,31 @@ export default function NotesPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [tab, setTab] = useState<"notes" | "templates">("notes");
 
-  useEffect(() => { saveNotes(notes); }, [notes]);
   useEffect(() => { saveTemplates(templates); }, [templates]);
 
+  // Sync notes when added externally (e.g. via voice command in HUD)
+  useEffect(() => {
+    const refresh = () => setNotes(loadNotes());
+    window.addEventListener(NOTES_UPDATED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(NOTES_UPDATED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  // localStorage is the single source of truth — saveNotes dispatches the
+  // NOTES_UPDATED_EVENT which the listener above turns back into setState.
   const addNote = () => {
     if (!noteInput.trim()) return;
     const n: Note = { id: crypto.randomUUID(), content: noteInput.trim(), createdAt: new Date().toISOString() };
-    setNotes((prev) => [n, ...prev]);
+    saveNotes([n, ...notes]);
     setNoteInput("");
   };
 
-  const deleteNote = (id: string) => setNotes((prev) => prev.filter((n) => n.id !== id));
+  const deleteNote = (id: string) => {
+    saveNotes(notes.filter((n) => n.id !== id));
+  };
 
   const addTemplate = () => {
     if (!newTplName.trim() || !newTplContent.trim()) return;
