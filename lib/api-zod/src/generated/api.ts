@@ -260,6 +260,133 @@ export const CheckBreachResponse = zod.object({
 });
 
 /**
+ * @summary Lookup IP or domain geolocation and ASN info
+ */
+
+export const LookupIpBody = zod.object({
+  target: zod.string().min(1),
+});
+
+export const LookupIpResponse = zod.object({
+  query: zod.string(),
+  status: zod.string(),
+  country: zod.string().optional(),
+  countryCode: zod.string().optional(),
+  region: zod.string().optional(),
+  regionName: zod.string().optional(),
+  city: zod.string().optional(),
+  zip: zod.string().optional(),
+  lat: zod.number().nullish(),
+  lon: zod.number().nullish(),
+  isp: zod.string().optional(),
+  org: zod.string().optional(),
+  as: zod.string().optional(),
+  message: zod.string().nullish(),
+});
+
+/**
+ * @summary DNS record lookup
+ */
+
+export const LookupDnsBody = zod.object({
+  domain: zod.string().min(1),
+  type: zod
+    .enum(["A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA", "PTR"])
+    .optional(),
+});
+
+export const LookupDnsResponse = zod.object({
+  domain: zod.string(),
+  type: zod.string(),
+  records: zod.array(
+    zod.object({
+      name: zod.string(),
+      type: zod.string(),
+      TTL: zod.number().optional(),
+      data: zod.string(),
+    }),
+  ),
+  error: zod.string().nullish(),
+});
+
+/**
+ * @summary Analyze SSL/TLS certificate for a hostname
+ */
+
+export const CheckSslBody = zod.object({
+  hostname: zod.string().min(1),
+});
+
+export const CheckSslResponse = zod.object({
+  hostname: zod.string(),
+  valid: zod.boolean(),
+  subject: zod.string().optional(),
+  issuer: zod.string().optional(),
+  validFrom: zod.string().optional(),
+  validTo: zod.string().optional(),
+  daysLeft: zod.number().optional(),
+  fingerprint: zod.string().optional(),
+  sans: zod.array(zod.string()).optional(),
+  error: zod.string().nullish(),
+});
+
+/**
+ * @summary List all IOC entries
+ */
+export const ListIocsResponseItem = zod.object({
+  id: zod.number(),
+  type: zod.enum(["ip", "domain", "url", "hash", "email", "other"]),
+  value: zod.string(),
+  tags: zod.array(zod.string()),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListIocsResponse = zod.array(ListIocsResponseItem);
+
+/**
+ * @summary Add an IOC entry
+ */
+
+export const CreateIocBody = zod.object({
+  type: zod.enum(["ip", "domain", "url", "hash", "email", "other"]),
+  value: zod.string().min(1),
+  tags: zod.array(zod.string()).optional(),
+  notes: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete an IOC entry
+ */
+
+export const DeleteIocParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+/**
+ * @summary Generate a short summary of a conversation
+ */
+
+export const SummarizeConversationParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const SummarizeConversationResponse = zod.object({
+  summary: zod.string(),
+});
+
+/**
+ * @summary Generate a security analysis report from a conversation
+ */
+
+export const GenerateReportParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GenerateReportResponse = zod.object({
+  report: zod.string(),
+});
+
+/**
  * @summary List quick-launch shortcuts
  */
 export const ListShortcutsResponseItem = zod.object({

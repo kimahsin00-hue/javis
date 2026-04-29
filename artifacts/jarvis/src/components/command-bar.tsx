@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Search } from "lucide-react";
 import { useQuickResolve } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 
-export function CommandBar() {
+export const CommandBar = forwardRef<HTMLInputElement>((_, ref) => {
   const [query, setQuery] = useState("");
   const resolve = useQuickResolve();
   const [, setLocation] = useLocation();
@@ -52,6 +52,8 @@ export function CommandBar() {
         <Search className={`w-5 h-5 ${resolve.isPending ? 'text-amber-500 animate-pulse' : 'text-primary/50 group-focus-within:text-primary transition-colors'}`} />
       </div>
       <input
+        ref={ref}
+        data-cmdbar
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -66,4 +68,6 @@ export function CommandBar() {
       )}
     </form>
   );
-}
+});
+
+CommandBar.displayName = "CommandBar";

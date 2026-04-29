@@ -22,14 +22,20 @@ import type {
   Conversation,
   ConversationWithMessages,
   CreateConversationBody,
+  CreateIocBody,
   CreateMacroBody,
   CreateShortcutBody,
   CveEntry,
+  DnsLookupBody,
+  DnsLookupResult,
   EncodeBody,
   EncodeResult,
   HashBody,
   HashResult,
   HealthStatus,
+  IocEntry,
+  IpLookupBody,
+  IpLookupResult,
   Macro,
   NotFoundResponse,
   PasswordCheckBody,
@@ -40,9 +46,13 @@ import type {
   PhishingAnalyzeResult,
   QuickResolveBody,
   QuickResolveResult,
+  ReportResult,
   SearchCveParams,
   SendMessageBody,
   Shortcut,
+  SslCheckBody,
+  SslCheckResult,
+  SummarizeResult,
   TtsBody,
   UpdateUserPrefsBody,
   UrlScanBody,
@@ -1342,6 +1352,667 @@ export function useCheckBreach<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Lookup IP or domain geolocation and ASN info
+ */
+export const getLookupIpUrl = () => {
+  return `/api/security/ip-lookup`;
+};
+
+export const lookupIp = async (
+  ipLookupBody: IpLookupBody,
+  options?: RequestInit,
+): Promise<IpLookupResult> => {
+  return customFetch<IpLookupResult>(getLookupIpUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ipLookupBody),
+  });
+};
+
+export const getLookupIpMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupIp>>,
+    TError,
+    { data: BodyType<IpLookupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof lookupIp>>,
+  TError,
+  { data: BodyType<IpLookupBody> },
+  TContext
+> => {
+  const mutationKey = ["lookupIp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof lookupIp>>,
+    { data: BodyType<IpLookupBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return lookupIp(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LookupIpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof lookupIp>>
+>;
+export type LookupIpMutationBody = BodyType<IpLookupBody>;
+export type LookupIpMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Lookup IP or domain geolocation and ASN info
+ */
+export const useLookupIp = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupIp>>,
+    TError,
+    { data: BodyType<IpLookupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof lookupIp>>,
+  TError,
+  { data: BodyType<IpLookupBody> },
+  TContext
+> => {
+  return useMutation(getLookupIpMutationOptions(options));
+};
+
+/**
+ * @summary DNS record lookup
+ */
+export const getLookupDnsUrl = () => {
+  return `/api/security/dns`;
+};
+
+export const lookupDns = async (
+  dnsLookupBody: DnsLookupBody,
+  options?: RequestInit,
+): Promise<DnsLookupResult> => {
+  return customFetch<DnsLookupResult>(getLookupDnsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dnsLookupBody),
+  });
+};
+
+export const getLookupDnsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupDns>>,
+    TError,
+    { data: BodyType<DnsLookupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof lookupDns>>,
+  TError,
+  { data: BodyType<DnsLookupBody> },
+  TContext
+> => {
+  const mutationKey = ["lookupDns"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof lookupDns>>,
+    { data: BodyType<DnsLookupBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return lookupDns(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LookupDnsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof lookupDns>>
+>;
+export type LookupDnsMutationBody = BodyType<DnsLookupBody>;
+export type LookupDnsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary DNS record lookup
+ */
+export const useLookupDns = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupDns>>,
+    TError,
+    { data: BodyType<DnsLookupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof lookupDns>>,
+  TError,
+  { data: BodyType<DnsLookupBody> },
+  TContext
+> => {
+  return useMutation(getLookupDnsMutationOptions(options));
+};
+
+/**
+ * @summary Analyze SSL/TLS certificate for a hostname
+ */
+export const getCheckSslUrl = () => {
+  return `/api/security/ssl-check`;
+};
+
+export const checkSsl = async (
+  sslCheckBody: SslCheckBody,
+  options?: RequestInit,
+): Promise<SslCheckResult> => {
+  return customFetch<SslCheckResult>(getCheckSslUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(sslCheckBody),
+  });
+};
+
+export const getCheckSslMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkSsl>>,
+    TError,
+    { data: BodyType<SslCheckBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkSsl>>,
+  TError,
+  { data: BodyType<SslCheckBody> },
+  TContext
+> => {
+  const mutationKey = ["checkSsl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkSsl>>,
+    { data: BodyType<SslCheckBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return checkSsl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CheckSslMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkSsl>>
+>;
+export type CheckSslMutationBody = BodyType<SslCheckBody>;
+export type CheckSslMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze SSL/TLS certificate for a hostname
+ */
+export const useCheckSsl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkSsl>>,
+    TError,
+    { data: BodyType<SslCheckBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof checkSsl>>,
+  TError,
+  { data: BodyType<SslCheckBody> },
+  TContext
+> => {
+  return useMutation(getCheckSslMutationOptions(options));
+};
+
+/**
+ * @summary List all IOC entries
+ */
+export const getListIocsUrl = () => {
+  return `/api/ioc`;
+};
+
+export const listIocs = async (options?: RequestInit): Promise<IocEntry[]> => {
+  return customFetch<IocEntry[]>(getListIocsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListIocsQueryKey = () => {
+  return [`/api/ioc`] as const;
+};
+
+export const getListIocsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listIocs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listIocs>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListIocsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listIocs>>> = ({
+    signal,
+  }) => listIocs({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listIocs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListIocsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listIocs>>
+>;
+export type ListIocsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all IOC entries
+ */
+
+export function useListIocs<
+  TData = Awaited<ReturnType<typeof listIocs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listIocs>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListIocsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add an IOC entry
+ */
+export const getCreateIocUrl = () => {
+  return `/api/ioc`;
+};
+
+export const createIoc = async (
+  createIocBody: CreateIocBody,
+  options?: RequestInit,
+): Promise<IocEntry> => {
+  return customFetch<IocEntry>(getCreateIocUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createIocBody),
+  });
+};
+
+export const getCreateIocMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createIoc>>,
+    TError,
+    { data: BodyType<CreateIocBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createIoc>>,
+  TError,
+  { data: BodyType<CreateIocBody> },
+  TContext
+> => {
+  const mutationKey = ["createIoc"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createIoc>>,
+    { data: BodyType<CreateIocBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createIoc(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateIocMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createIoc>>
+>;
+export type CreateIocMutationBody = BodyType<CreateIocBody>;
+export type CreateIocMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add an IOC entry
+ */
+export const useCreateIoc = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createIoc>>,
+    TError,
+    { data: BodyType<CreateIocBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createIoc>>,
+  TError,
+  { data: BodyType<CreateIocBody> },
+  TContext
+> => {
+  return useMutation(getCreateIocMutationOptions(options));
+};
+
+/**
+ * @summary Delete an IOC entry
+ */
+export const getDeleteIocUrl = (id: number) => {
+  return `/api/ioc/${id}`;
+};
+
+export const deleteIoc = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteIocUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteIocMutationOptions = <
+  TError = ErrorType<NotFoundResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteIoc>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteIoc>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteIoc"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteIoc>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteIoc(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteIocMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteIoc>>
+>;
+
+export type DeleteIocMutationError = ErrorType<NotFoundResponse>;
+
+/**
+ * @summary Delete an IOC entry
+ */
+export const useDeleteIoc = <
+  TError = ErrorType<NotFoundResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteIoc>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteIoc>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteIocMutationOptions(options));
+};
+
+/**
+ * @summary Generate a short summary of a conversation
+ */
+export const getSummarizeConversationUrl = (id: number) => {
+  return `/api/conversations/${id}/summarize`;
+};
+
+export const summarizeConversation = async (
+  id: number,
+  options?: RequestInit,
+): Promise<SummarizeResult> => {
+  return customFetch<SummarizeResult>(getSummarizeConversationUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSummarizeConversationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof summarizeConversation>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof summarizeConversation>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["summarizeConversation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof summarizeConversation>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return summarizeConversation(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SummarizeConversationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof summarizeConversation>>
+>;
+
+export type SummarizeConversationMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate a short summary of a conversation
+ */
+export const useSummarizeConversation = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof summarizeConversation>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof summarizeConversation>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getSummarizeConversationMutationOptions(options));
+};
+
+/**
+ * @summary Generate a security analysis report from a conversation
+ */
+export const getGenerateReportUrl = (id: number) => {
+  return `/api/conversations/${id}/report`;
+};
+
+export const generateReport = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ReportResult> => {
+  return customFetch<ReportResult>(getGenerateReportUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getGenerateReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateReport>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateReport>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["generateReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateReport>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return generateReport(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateReport>>
+>;
+
+export type GenerateReportMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate a security analysis report from a conversation
+ */
+export const useGenerateReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateReport>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateReport>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getGenerateReportMutationOptions(options));
+};
 
 /**
  * @summary List quick-launch shortcuts

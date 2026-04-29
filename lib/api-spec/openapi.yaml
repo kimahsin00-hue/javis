@@ -295,6 +295,138 @@ paths:
               schema:
                 $ref: "#/components/schemas/BreachCheckResult"
 
+  /security/ip-lookup:
+    post:
+      operationId: lookupIp
+      tags: [security]
+      summary: Lookup IP or domain geolocation and ASN info
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IpLookupBody"
+      responses:
+        "200":
+          description: IP lookup result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IpLookupResult"
+
+  /security/dns:
+    post:
+      operationId: lookupDns
+      tags: [security]
+      summary: DNS record lookup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsLookupBody"
+      responses:
+        "200":
+          description: DNS records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsLookupResult"
+
+  /security/ssl-check:
+    post:
+      operationId: checkSsl
+      tags: [security]
+      summary: Analyze SSL/TLS certificate for a hostname
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SslCheckBody"
+      responses:
+        "200":
+          description: SSL certificate info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SslCheckResult"
+
+  /ioc:
+    get:
+      operationId: listIocs
+      tags: [ioc]
+      summary: List all IOC entries
+      responses:
+        "200":
+          description: IOC list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IocEntry"
+    post:
+      operationId: createIoc
+      tags: [ioc]
+      summary: Add an IOC entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIocBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IocEntry"
+
+  /ioc/{id}:
+    delete:
+      operationId: deleteIoc
+      tags: [ioc]
+      summary: Delete an IOC entry
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /conversations/{id}/summarize:
+    post:
+      operationId: summarizeConversation
+      tags: [conversations]
+      summary: Generate a short summary of a conversation
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummarizeResult"
+
+  /conversations/{id}/report:
+    post:
+      operationId: generateReport
+      tags: [conversations]
+      summary: Generate a security analysis report from a conversation
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Report markdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportResult"
+
   /shortcuts:
     get:
       operationId: listShortcuts
@@ -921,3 +1053,176 @@ components:
         message:
           type: string
       required: [action, message]
+
+    IpLookupBody:
+      type: object
+      properties:
+        target:
+          type: string
+          minLength: 1
+      required: [target]
+
+    IpLookupResult:
+      type: object
+      properties:
+        query:
+          type: string
+        status:
+          type: string
+        country:
+          type: string
+        countryCode:
+          type: string
+        region:
+          type: string
+        regionName:
+          type: string
+        city:
+          type: string
+        zip:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lon:
+          type: number
+          nullable: true
+        isp:
+          type: string
+        org:
+          type: string
+        as:
+          type: string
+        message:
+          type: string
+          nullable: true
+      required: [query, status]
+
+    DnsLookupBody:
+      type: object
+      properties:
+        domain:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [A, AAAA, MX, NS, TXT, CNAME, SOA, PTR]
+      required: [domain]
+
+    DnsRecord:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        TTL:
+          type: number
+        data:
+          type: string
+      required: [name, type, data]
+
+    DnsLookupResult:
+      type: object
+      properties:
+        domain:
+          type: string
+        type:
+          type: string
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsRecord"
+        error:
+          type: string
+          nullable: true
+      required: [domain, type, records]
+
+    SslCheckBody:
+      type: object
+      properties:
+        hostname:
+          type: string
+          minLength: 1
+      required: [hostname]
+
+    SslCheckResult:
+      type: object
+      properties:
+        hostname:
+          type: string
+        valid:
+          type: boolean
+        subject:
+          type: string
+        issuer:
+          type: string
+        validFrom:
+          type: string
+        validTo:
+          type: string
+        daysLeft:
+          type: number
+        fingerprint:
+          type: string
+        sans:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+          nullable: true
+      required: [hostname, valid]
+
+    IocEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [ip, domain, url, hash, email, other]
+        value:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, type, value, tags, createdAt]
+
+    CreateIocBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [ip, domain, url, hash, email, other]
+        value:
+          type: string
+          minLength: 1
+        tags:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+          nullable: true
+      required: [type, value]
+
+    SummarizeResult:
+      type: object
+      properties:
+        summary:
+          type: string
+      required: [summary]
+
+    ReportResult:
+      type: object
+      properties:
+        report:
+          type: string
+      required: [report]

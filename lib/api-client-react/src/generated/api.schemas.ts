@@ -356,6 +356,128 @@ export interface QuickResolveResult {
   message: string;
 }
 
+export interface IpLookupBody {
+  /** @minLength 1 */
+  target: string;
+}
+
+export interface IpLookupResult {
+  query: string;
+  status: string;
+  country?: string;
+  countryCode?: string;
+  region?: string;
+  regionName?: string;
+  city?: string;
+  zip?: string;
+  lat?: number | null;
+  lon?: number | null;
+  isp?: string;
+  org?: string;
+  as?: string;
+  message?: string | null;
+}
+
+export type DnsLookupBodyType =
+  (typeof DnsLookupBodyType)[keyof typeof DnsLookupBodyType];
+
+export const DnsLookupBodyType = {
+  A: "A",
+  AAAA: "AAAA",
+  MX: "MX",
+  NS: "NS",
+  TXT: "TXT",
+  CNAME: "CNAME",
+  SOA: "SOA",
+  PTR: "PTR",
+} as const;
+
+export interface DnsLookupBody {
+  /** @minLength 1 */
+  domain: string;
+  type?: DnsLookupBodyType;
+}
+
+export interface DnsRecord {
+  name: string;
+  type: string;
+  TTL?: number;
+  data: string;
+}
+
+export interface DnsLookupResult {
+  domain: string;
+  type: string;
+  records: DnsRecord[];
+  error?: string | null;
+}
+
+export interface SslCheckBody {
+  /** @minLength 1 */
+  hostname: string;
+}
+
+export interface SslCheckResult {
+  hostname: string;
+  valid: boolean;
+  subject?: string;
+  issuer?: string;
+  validFrom?: string;
+  validTo?: string;
+  daysLeft?: number;
+  fingerprint?: string;
+  sans?: string[];
+  error?: string | null;
+}
+
+export type IocEntryType = (typeof IocEntryType)[keyof typeof IocEntryType];
+
+export const IocEntryType = {
+  ip: "ip",
+  domain: "domain",
+  url: "url",
+  hash: "hash",
+  email: "email",
+  other: "other",
+} as const;
+
+export interface IocEntry {
+  id: number;
+  type: IocEntryType;
+  value: string;
+  tags: string[];
+  notes?: string | null;
+  createdAt: string;
+}
+
+export type CreateIocBodyType =
+  (typeof CreateIocBodyType)[keyof typeof CreateIocBodyType];
+
+export const CreateIocBodyType = {
+  ip: "ip",
+  domain: "domain",
+  url: "url",
+  hash: "hash",
+  email: "email",
+  other: "other",
+} as const;
+
+export interface CreateIocBody {
+  type: CreateIocBodyType;
+  /** @minLength 1 */
+  value: string;
+  tags?: string[];
+  notes?: string | null;
+}
+
+export interface SummarizeResult {
+  summary: string;
+}
+
+export interface ReportResult {
+  report: string;
+}
+
 /**
  * Not found
  */

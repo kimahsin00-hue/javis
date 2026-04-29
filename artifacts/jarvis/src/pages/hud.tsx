@@ -1,13 +1,55 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useListConversations, useGetConversation, useCreateConversation, useDeleteConversation, getListConversationsQueryKey, getGetConversationQueryKey, useGetPrefs } from "@workspace/api-client-react";
+import {
+  useListConversations, useGetConversation, useCreateConversation,
+  useDeleteConversation, getListConversationsQueryKey, getGetConversationQueryKey,
+  useGetPrefs, useSummarizeConversation, useGenerateReport,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
 import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
-import { Send, Plus, Trash2, Mic, MicOff } from "lucide-react";
+import { Send, Plus, Trash2, Mic, MicOff, Download, FileText, X, Copy, Check, FileDown } from "lucide-react";
 import { PERSONAS } from "@/lib/personas";
 import { useToast } from "@/hooks/use-toast";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+const URL_PATTERN = /^https?:\/\/[^\s]+$/i;
+const IP_PATTERN = /^(\d{1,3}\.){3}\d{1,3}$/;
+const HASH_PATTERN = /^[a-f0-9]{32}$|^[a-f0-9]{40}$|^[a-f0-9]{64}$/i;
+const DOMAIN_PATTERN = /^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+
+function detectClipboardType(text: string): string | null {
+  const t = text.trim();
+  if (URL_PATTERN.test(t)) return "URL";
+  if (IP_PATTERN.test(t)) return "IP 주소";
+  if (HASH_PATTERN.test(t)) return "파일 해시";
+  if (DOMAIN_PATTERN.test(t)) return "도메인";
+  return null;
+}
+
+function CodeBlock({ children, className }: { children: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(children);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className="relative group my-2">
+      <button
+        onClick={copy}
+        className="absolute top-2 right-2 p-1 bg-black/60 border border-border opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
+      >
+        {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+      </button>
+      <pre className={`overflow-x-auto text-xs p-3 bg-black/60 border border-border font-mono leading-relaxed ${className ?? ""}`}>
+        <code>{children}</code>
+      </pre>
+    </div>
+  );
+}
 
 export default function HudPage() {
   const queryClient = useQueryClient();
@@ -15,9 +57,10 @@ export default function HudPage() {
   const createConvo = useCreateConversation();
   const deleteConvo = useDeleteConversation();
   const { data: prefs } = useGetPrefs();
+  const summarize = useSummarizeConversation();
+  const generateReport = useGenerateReport();
 
   const [activeId, setActiveId] = useState<number | null>(null);
-  
   const { data: conversation, isLoading: loadingChat } = useGetConversation(activeId!, {
     query: { enabled: !!activeId, queryKey: getGetConversationQueryKey(activeId!) }
   });
@@ -26,14 +69,20 @@ export default function HudPage() {
   const [streamingDelta, setStreamingDelta] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [isVoiceListening, setIsVoiceListening] = useState(false);
+  const [summaryText, setSummaryText] = useState<string | null>(null);
+  const [clipboardHint, setClipboardHint] = useState<{ type: string; value: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
 
   const startVoiceInput = useCallback(async () => {
-    if (isVoiceListening) return;
+    if (isVoiceListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -41,20 +90,14 @@ export default function HudPage() {
       return;
     }
 
-    // Request mic permission first so browser shows the popup
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: prefs?.micDeviceId ? { deviceId: { exact: prefs.micDeviceId } } : true
       });
       stream.getTracks().forEach(t => t.stop());
-      // Notify layout to retry wake-word too
       window.dispatchEvent(new Event("mic-permission-granted"));
     } catch {
-      toast({
-        title: "마이크 권한 필요",
-        description: "브라우저 주소창 왼쪽 자물쇠 아이콘 → 마이크 허용 후 다시 시도해 주세요.",
-        variant: "destructive"
-      });
+      toast({ title: "마이크 권한 필요", description: "브라우저 주소창 왼쪽 자물쇠 아이콘 → 마이크 허용 후 다시 시도해 주세요.", variant: "destructive" });
       return;
     }
 
@@ -62,6 +105,7 @@ export default function HudPage() {
     recognition.lang = "ko-KR";
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
     setIsVoiceListening(true);
 
     recognition.onresult = (event: any) => {
@@ -71,18 +115,13 @@ export default function HudPage() {
       }
       setInput(text);
     };
-
-    recognition.onend = () => {
-      setIsVoiceListening(false);
-    };
-
+    recognition.onend = () => setIsVoiceListening(false);
     recognition.onerror = (event: any) => {
       setIsVoiceListening(false);
       if (event.error !== "aborted" && event.error !== "no-speech") {
         toast({ title: "음성 인식 오류", description: event.error, variant: "destructive" });
       }
     };
-
     recognition.start();
   }, [isVoiceListening, prefs?.micDeviceId, toast]);
 
@@ -107,34 +146,65 @@ export default function HudPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [conversation?.messages, streamingDelta]);
 
-  // Handle wake word events
+  // Wake word events
   useEffect(() => {
     const handleWakeWord = (e: any) => {
       const cmd = e.detail.command;
-      if (cmd && activeId && !isStreaming) {
-        handleSend(cmd);
-      }
+      if (cmd && activeId && !isStreaming) handleSend(cmd);
     };
     window.addEventListener("wake-word-command", handleWakeWord);
     return () => window.removeEventListener("wake-word-command", handleWakeWord);
   }, [activeId, isStreaming]);
 
+  // PTT hotkey events
+  useEffect(() => {
+    const onPttStart = () => { if (!isVoiceListening) startVoiceInput(); };
+    const onPttEnd = () => { recognitionRef.current?.stop(); };
+    const onMicToggle = () => startVoiceInput();
+    const onNewSession = () => handleCreate();
+
+    window.addEventListener("ptt-start", onPttStart);
+    window.addEventListener("ptt-end", onPttEnd);
+    window.addEventListener("hotkey-mic-toggle", onMicToggle);
+    window.addEventListener("hotkey-new-session", onNewSession);
+    return () => {
+      window.removeEventListener("ptt-start", onPttStart);
+      window.removeEventListener("ptt-end", onPttEnd);
+      window.removeEventListener("hotkey-mic-toggle", onMicToggle);
+      window.removeEventListener("hotkey-new-session", onNewSession);
+    };
+  }, [isVoiceListening, startVoiceInput]);
+
+  // Clipboard detection on paste
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData("text") ?? "";
+      const type = detectClipboardType(text);
+      if (type) {
+        setClipboardHint({ type, value: text.trim() });
+      }
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, []);
+
+  const applyClipboardHint = () => {
+    if (!clipboardHint) return;
+    const prompt = `다음 ${clipboardHint.type}을 보안 관점에서 분석해줘:\n${clipboardHint.value}`;
+    setInput(prompt);
+    setClipboardHint(null);
+  };
+
   const handleSend = async (text: string = input) => {
     if (!text.trim() || !activeId || isStreaming) return;
-    
     setInput("");
     setIsStreaming(true);
     setStreamingDelta("");
 
-    // Optimistically append user message
     const tempUserMsg = {
-      id: Date.now(),
-      conversationId: activeId,
-      role: "user" as const,
-      content: text,
-      createdAt: new Date().toISOString()
+      id: Date.now(), conversationId: activeId,
+      role: "user" as const, content: text, createdAt: new Date().toISOString()
     };
-    
     queryClient.setQueryData(getGetConversationQueryKey(activeId), (old: any) => {
       if (!old) return old;
       return { ...old, messages: [...old.messages, tempUserMsg] };
@@ -144,19 +214,13 @@ export default function HudPage() {
       const finalMessage = await streamChat(activeId, text, (delta) => {
         setStreamingDelta(prev => prev + delta);
       });
-
-      // Stream complete, refetch to sync DB state
       await queryClient.invalidateQueries({ queryKey: getGetConversationQueryKey(activeId) });
-      
-      // Play TTS if enabled
       if (prefs?.ttsEnabled && finalMessage?.content) {
         const blob = await fetchTtsBlob(finalMessage.content, persona.voice);
         const url = URL.createObjectURL(blob);
         if (audioRef.current) {
           audioRef.current.src = url;
-          if (prefs.speakerDeviceId) {
-            await setAudioOutput(audioRef.current, prefs.speakerDeviceId);
-          }
+          if (prefs.speakerDeviceId) await setAudioOutput(audioRef.current, prefs.speakerDeviceId);
           audioRef.current.play();
         }
       }
@@ -187,46 +251,146 @@ export default function HudPage() {
     });
   };
 
+  const handleExport = () => {
+    if (!conversation) return;
+    const msgs = conversation.messages.filter(m => m.role !== "system");
+    const md = msgs.map(m => {
+      const label = m.role === "user" ? "**분석가**" : `**${persona.id.toUpperCase()}**`;
+      return `${label}: ${m.content}`;
+    }).join("\n\n---\n\n");
+    const title = conversation.title || "session";
+    const date = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([`# ${title}\n*${date}*\n\n${md}`], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${title.replace(/\s+/g, "_")}_${date}.md`;
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  const handleSummarize = () => {
+    if (!activeId) return;
+    setSummaryText(null);
+    summarize.mutate({ id: activeId }, {
+      onSuccess: (r) => setSummaryText(r.summary),
+      onError: () => toast({ title: "요약 실패", variant: "destructive" }),
+    });
+  };
+
+  const handleReport = () => {
+    if (!activeId) return;
+    generateReport.mutate({ id: activeId }, {
+      onSuccess: (r) => {
+        const blob = new Blob([r.report], { type: "text/markdown" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `security_report_${new Date().toISOString().slice(0,10)}.md`;
+        a.click(); URL.revokeObjectURL(url);
+        toast({ title: "보안 보고서 생성 완료", description: "다운로드를 확인하세요." });
+      },
+      onError: () => toast({ title: "보고서 생성 실패", variant: "destructive" }),
+    });
+  };
+
   return (
     <div className="flex h-full w-full">
       {/* Left Sidebar - Chat History */}
-      <div className="w-64 border-r border-border bg-black/40 flex flex-col">
+      <div className="w-56 border-r border-border bg-black/40 flex flex-col flex-shrink-0">
         <div className="p-3 border-b border-border flex justify-between items-center">
-          <span className="text-sm font-bold text-primary uppercase tracking-widest">세션 기록 / SESSIONS</span>
-          <button onClick={handleCreate} disabled={createConvo.isPending} className="p-1 hover:bg-primary/20 text-primary rounded transition-colors">
+          <span className="text-xs font-bold text-primary uppercase tracking-widest">세션</span>
+          <button onClick={handleCreate} disabled={createConvo.isPending} className="p-1 hover:bg-primary/20 text-primary rounded transition-colors" title="새 세션 (Ctrl+N)">
             <Plus className="w-4 h-4" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {loadingConvos ? (
-             <div className="flex justify-center p-4"><RadarLoader /></div>
+            <div className="flex justify-center p-4"><RadarLoader /></div>
           ) : (
-             conversations?.map(c => (
-               <div 
-                 key={c.id} 
-                 onClick={() => setActiveId(c.id)}
-                 className={`group p-2 flex justify-between items-center cursor-pointer rounded border transition-colors ${
-                   activeId === c.id 
-                   ? "bg-primary/10 border-primary/40 text-primary hud-glow" 
-                   : "bg-transparent border-transparent text-muted-foreground hover:bg-white/5"
-                 }`}
-               >
-                 <span className="text-sm truncate">{c.title || "New Session"}</span>
-                 <button onClick={(e) => handleDelete(e, c.id)} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-destructive/20 text-destructive rounded">
-                   <Trash2 className="w-3 h-3" />
-                 </button>
-               </div>
-             ))
+            conversations?.map(c => (
+              <div
+                key={c.id}
+                onClick={() => setActiveId(c.id)}
+                className={`group p-2 flex justify-between items-center cursor-pointer rounded border transition-colors ${
+                  activeId === c.id
+                  ? "bg-primary/10 border-primary/40 text-primary hud-glow"
+                  : "bg-transparent border-transparent text-muted-foreground hover:bg-white/5"
+                }`}
+              >
+                <span className="text-xs truncate">{c.title || "New Session"}</span>
+                <button onClick={(e) => handleDelete(e, c.id)} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-destructive/20 text-destructive rounded flex-shrink-0">
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))
           )}
         </div>
+
+        {/* Session actions */}
+        {activeId && (
+          <div className="p-2 border-t border-border space-y-1">
+            <button
+              onClick={handleSummarize}
+              disabled={summarize.isPending}
+              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground hover:text-primary border border-transparent hover:border-primary/30 transition-colors"
+              title="AI 요약"
+            >
+              <FileText className="w-3.5 h-3.5 flex-shrink-0" />
+              {summarize.isPending ? "요약 중..." : "AI 요약"}
+            </button>
+            <button
+              onClick={handleReport}
+              disabled={generateReport.isPending}
+              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground hover:text-primary border border-transparent hover:border-primary/30 transition-colors"
+              title="보안 보고서 생성"
+            >
+              <Download className="w-3.5 h-3.5 flex-shrink-0" />
+              {generateReport.isPending ? "생성 중..." : "보안 보고서"}
+            </button>
+            <button
+              onClick={handleExport}
+              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground hover:text-primary border border-transparent hover:border-primary/30 transition-colors"
+              title="마크다운 내보내기"
+            >
+              <FileDown className="w-3.5 h-3.5 flex-shrink-0" />
+              MD 내보내기
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col relative">
+      <div className="flex-1 flex flex-col relative min-w-0">
         <audio ref={audioRef} className="hidden" />
-        
+
+        {/* Summary overlay */}
+        {summaryText && (
+          <div className="absolute inset-x-0 top-0 z-10 m-4 p-4 border border-primary/40 bg-black/90 backdrop-blur-md shadow-lg shadow-primary/10">
+            <div className="flex justify-between items-start mb-2">
+              <span className="text-xs font-bold text-primary uppercase tracking-widest">AI 요약</span>
+              <button onClick={() => setSummaryText(null)} className="text-muted-foreground hover:text-primary">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-foreground leading-relaxed">{summaryText}</p>
+          </div>
+        )}
+
+        {/* Clipboard detection hint */}
+        {clipboardHint && (
+          <div className="absolute bottom-[130px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md shadow-lg">
+            <span className="text-xs text-amber-300">
+              <span className="font-bold">{clipboardHint.type}</span> 감지됨. 분석할까요?
+            </span>
+            <button onClick={applyClipboardHint} className="text-xs px-2 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-colors">
+              분석
+            </button>
+            <button onClick={() => setClipboardHint(null)} className="text-muted-foreground hover:text-primary">
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {!activeId ? (
             <div className="flex h-full items-center justify-center text-muted-foreground font-mono">
               [ 수신 대기 중 / AWAITING SIGNAL ]
@@ -245,28 +409,57 @@ export default function HudPage() {
                       {new Date(m.createdAt).toLocaleTimeString()}
                     </span>
                   </div>
-                  <div className={`max-w-[80%] p-3 text-sm leading-relaxed border backdrop-blur-sm ${
-                    m.role === 'user' 
-                    ? 'bg-primary/5 border-primary/20 text-foreground' 
-                    : `bg-${persona.color.split('-')[1]}-500/5 border-${persona.color.split('-')[1]}-500/20 text-foreground`
+                  <div className={`max-w-[85%] p-3 text-sm leading-relaxed border backdrop-blur-sm ${
+                    m.role === 'user'
+                    ? 'bg-primary/5 border-primary/20 text-foreground'
+                    : 'bg-black/40 border-border text-foreground'
                   }`}>
-                    {m.content}
+                    {m.role === 'user' ? (
+                      <span className="whitespace-pre-wrap">{m.content}</span>
+                    ) : (
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          code({ children, className }) {
+                            const isMultiline = String(children).includes("\n");
+                            if (isMultiline) {
+                              return <CodeBlock className={className}>{String(children).replace(/\n$/, "")}</CodeBlock>;
+                            }
+                            return <code className="bg-black/60 border border-border px-1 py-0.5 text-xs font-mono text-emerald-400 rounded">{children}</code>;
+                          },
+                          p({ children }) { return <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>; },
+                          ul({ children }) { return <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>; },
+                          ol({ children }) { return <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>; },
+                          h1({ children }) { return <h1 className="text-base font-bold text-primary mb-2 mt-3 first:mt-0">{children}</h1>; },
+                          h2({ children }) { return <h2 className="text-sm font-bold text-primary/80 mb-1.5 mt-2.5 first:mt-0">{children}</h2>; },
+                          h3({ children }) { return <h3 className="text-sm font-semibold text-primary/70 mb-1 mt-2 first:mt-0">{children}</h3>; },
+                          blockquote({ children }) { return <blockquote className="border-l-2 border-primary/40 pl-3 text-muted-foreground italic my-2">{children}</blockquote>; },
+                          a({ href, children }) { return <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline hover:text-primary/80">{children}</a>; },
+                          strong({ children }) { return <strong className="font-bold text-foreground">{children}</strong>; },
+                          table({ children }) { return <div className="overflow-x-auto my-2"><table className="w-full text-xs border-collapse border border-border">{children}</table></div>; },
+                          th({ children }) { return <th className="border border-border px-2 py-1 bg-primary/10 text-primary font-bold text-left">{children}</th>; },
+                          td({ children }) { return <td className="border border-border px-2 py-1">{children}</td>; },
+                        }}
+                      >
+                        {m.content}
+                      </ReactMarkdown>
+                    )}
                   </div>
                 </div>
               ))}
-              
+
               {isStreaming && streamingDelta && (
-                 <div className="flex flex-col items-start">
-                   <div className="flex items-center gap-2 mb-1">
+                <div className="flex flex-col items-start">
+                  <div className="flex items-center gap-2 mb-1">
                     <span className={`text-[10px] font-bold uppercase tracking-widest ${persona.color} hud-glow animate-pulse`}>
                       {persona.id} [수신 중...]
                     </span>
                   </div>
-                  <div className={`max-w-[80%] p-3 text-sm leading-relaxed border backdrop-blur-sm bg-${persona.color.split('-')[1]}-500/5 border-${persona.color.split('-')[1]}-500/50 text-foreground shadow-[0_0_15px_rgba(0,229,255,0.1)]`}>
-                    {streamingDelta}
-                    <span className={`inline-block w-2 h-4 ml-1 align-middle bg-${persona.color.split('-')[1]}-500 animate-pulse`} />
+                  <div className="max-w-[85%] p-3 text-sm leading-relaxed border backdrop-blur-sm bg-black/40 border-primary/30 text-foreground">
+                    <span className="whitespace-pre-wrap">{streamingDelta}</span>
+                    <span className="inline-block w-2 h-4 ml-1 align-middle bg-primary animate-pulse" />
                   </div>
-                 </div>
+                </div>
               )}
               <div ref={messagesEndRef} />
             </>
@@ -278,7 +471,7 @@ export default function HudPage() {
           {isVoiceListening && (
             <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 text-xs text-primary animate-pulse">
               <Mic className="w-3.5 h-3.5" />
-              <span>듣는 중... 말씀하세요. 끝나면 자동으로 텍스트로 변환됩니다.</span>
+              <span>듣는 중... (Space 키 떼거나 마이크 클릭으로 종료)</span>
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="relative max-w-4xl mx-auto flex items-end gap-2">
@@ -286,7 +479,7 @@ export default function HudPage() {
               type="button"
               onClick={startVoiceInput}
               disabled={!activeId || isStreaming}
-              title="클릭해서 음성 입력"
+              title="마이크 (Ctrl+M 또는 Space PTT)"
               className={`p-3 border transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ${
                 isVoiceListening
                   ? "bg-rose-500/30 border-rose-500 text-rose-400 animate-pulse"
@@ -296,7 +489,7 @@ export default function HudPage() {
               {isVoiceListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
             <div className="flex-1 relative">
-              <textarea 
+              <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -306,12 +499,12 @@ export default function HudPage() {
                   }
                 }}
                 disabled={!activeId || isStreaming}
-                placeholder={isVoiceListening ? "음성 인식 중..." : "명령어 입력... (Enter로 전송, 또는 왼쪽 마이크 클릭)"}
+                placeholder={isVoiceListening ? "음성 인식 중..." : "명령어 입력... (Enter 전송 | Ctrl+K 커맨드바 | Space PTT)"}
                 className="w-full bg-black/40 border border-primary/30 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary block p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[44px] max-h-32"
                 rows={1}
               />
             </div>
-            <button 
+            <button
               type="submit"
               disabled={!input.trim() || !activeId || isStreaming}
               className="p-3 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -320,7 +513,7 @@ export default function HudPage() {
             </button>
           </form>
           <p className="max-w-4xl mx-auto text-[10px] text-muted-foreground/40 mt-1.5 text-center">
-            마이크 버튼 클릭 → 말하기 → 자동 변환 → Enter 전송 &nbsp;|&nbsp; 또는 "자비스 [명령]" 상시 호출 (환경설정에서 권한 허용 필요)
+            Ctrl+K 커맨드바 &nbsp;|&nbsp; Ctrl+M 마이크 토글 &nbsp;|&nbsp; Ctrl+N 새 세션 &nbsp;|&nbsp; Space PTT (입력창 밖)
           </p>
         </div>
       </div>

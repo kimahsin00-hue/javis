@@ -9,6 +9,8 @@ import HudPage from "@/pages/hud";
 import ToolsPage from "@/pages/tools";
 import ShortcutsPage from "@/pages/shortcuts";
 import SettingsPage from "@/pages/settings";
+import NotesPage from "@/pages/notes";
+import IocPage from "@/pages/ioc";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -28,6 +30,8 @@ function Router() {
         <Route path="/tools" component={ToolsPage} />
         <Route path="/tools/:tool" component={ToolsPage} />
         <Route path="/shortcuts" component={ShortcutsPage} />
+        <Route path="/notes" component={NotesPage} />
+        <Route path="/ioc" component={IocPage} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>

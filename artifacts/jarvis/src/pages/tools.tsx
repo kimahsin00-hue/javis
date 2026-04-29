@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { 
   useScanUrl, useCheckPassword, useGeneratePassword, 
   useAnalyzePhishing, useComputeHash, useEncodeText, 
-  useSearchCve, useCheckBreach, getCheckBreachQueryKey, getSearchCveQueryKey
+  useSearchCve, useCheckBreach, getCheckBreachQueryKey, getSearchCveQueryKey,
+  useLookupIp, useLookupDns, useCheckSsl,
 } from "@workspace/api-client-react";
-import { Shield, Key, Search, FileText, Lock, Hash, Braces, AlertTriangle } from "lucide-react";
+import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock } from "lucide-react";
 import { RadarLoader } from "@/components/ui/radar-loader";
 
-type ToolType = "url" | "phishing" | "password" | "hash" | "encode" | "cve" | "breach";
+type ToolType = "url" | "phishing" | "password" | "hash" | "encode" | "cve" | "breach" | "ip" | "dns" | "ssl";
 
 export default function ToolsPage() {
   const [location, setLocation] = useLocation();
@@ -21,12 +22,18 @@ export default function ToolsPage() {
   return (
     <div className="flex h-full w-full">
       {/* Sidebar Navigation */}
-      <div className="w-56 border-r border-border bg-black/40 flex flex-col p-2 space-y-1">
+      <div className="w-56 border-r border-border bg-black/40 flex flex-col p-2 overflow-y-auto">
+        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 tracking-widest">분석 도구</div>
         <ToolNavItem id="url" label="URL 스캔" icon={<Search className="w-4 h-4" />} active={activeTool === "url"} />
         <ToolNavItem id="phishing" label="피싱 분석" icon={<FileText className="w-4 h-4" />} active={activeTool === "phishing"} />
-        <ToolNavItem id="password" label="비밀번호 도구" icon={<Key className="w-4 h-4" />} active={activeTool === "password"} />
+        <ToolNavItem id="ip" label="IP 조회" icon={<Globe className="w-4 h-4" />} active={activeTool === "ip"} />
+        <ToolNavItem id="dns" label="DNS 조회" icon={<Server className="w-4 h-4" />} active={activeTool === "dns"} />
+        <ToolNavItem id="ssl" label="SSL 인증서" icon={<Lock className="w-4 h-4" />} active={activeTool === "ssl"} />
+        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">암호화 도구</div>
+        <ToolNavItem id="password" label="비밀번호" icon={<Key className="w-4 h-4" />} active={activeTool === "password"} />
         <ToolNavItem id="hash" label="해시 연산" icon={<Hash className="w-4 h-4" />} active={activeTool === "hash"} />
-        <ToolNavItem id="encode" label="인코딩/디코딩" icon={<Braces className="w-4 h-4" />} active={activeTool === "encode"} />
+        <ToolNavItem id="encode" label="인코딩" icon={<Braces className="w-4 h-4" />} active={activeTool === "encode"} />
+        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">취약점</div>
         <ToolNavItem id="cve" label="CVE 검색" icon={<Shield className="w-4 h-4" />} active={activeTool === "cve"} />
         <ToolNavItem id="breach" label="유출 확인" icon={<AlertTriangle className="w-4 h-4" />} active={activeTool === "breach"} />
       </div>
@@ -36,6 +43,9 @@ export default function ToolsPage() {
         <div className="max-w-4xl mx-auto hud-border bg-black/20 p-6 min-h-[500px]">
           {activeTool === "url" && <UrlScanTool initialTarget={initialTarget} />}
           {activeTool === "phishing" && <PhishingTool initialTarget={initialTarget} />}
+          {activeTool === "ip" && <IpTool initialTarget={initialTarget} />}
+          {activeTool === "dns" && <DnsTool initialTarget={initialTarget} />}
+          {activeTool === "ssl" && <SslTool initialTarget={initialTarget} />}
           {activeTool === "password" && <PasswordTool />}
           {activeTool === "hash" && <HashTool initialTarget={initialTarget} />}
           {activeTool === "encode" && <EncodeTool initialTarget={initialTarget} />}
@@ -341,10 +351,173 @@ function CveTool({ initialTarget }: { initialTarget: string }) {
   );
 }
 
+function IpTool({ initialTarget }: { initialTarget: string }) {
+  const [ip, setIp] = useState(initialTarget);
+  const lookup = useLookupIp();
+
+  const handleLookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (ip.trim()) lookup.mutate({ data: { target: ip.trim() } });
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-primary uppercase">IP 조회 / IP LOOKUP</h2>
+      <form onSubmit={handleLookup} className="flex gap-2">
+        <input required type="text" value={ip} onChange={e => setIp(e.target.value)}
+          placeholder="예: 8.8.8.8" className="flex-1 bg-black/40 border border-border p-3 font-mono outline-none focus:border-primary" />
+        <button disabled={lookup.isPending} className="px-6 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 disabled:opacity-50">조회</button>
+      </form>
+
+      {lookup.isPending && <div className="py-10 flex justify-center"><RadarLoader /></div>}
+
+      {lookup.isSuccess && lookup.data && (
+        <div className="space-y-3 animate-in fade-in">
+          {lookup.data.message && (
+            <div className="p-3 border border-amber-500 bg-amber-500/10 text-amber-400 text-sm">{lookup.data.message}</div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              ["IP 주소", lookup.data.query],
+              ["국가", lookup.data.country ?? lookup.data.countryCode],
+              ["지역", lookup.data.regionName ?? lookup.data.region],
+              ["도시", lookup.data.city],
+              ["ISP", lookup.data.isp],
+              ["조직", lookup.data.org],
+              ["AS", lookup.data.as],
+              ["좌표", lookup.data.lat != null ? `${lookup.data.lat}, ${lookup.data.lon}` : "—"],
+            ].map(([label, value]) => (
+              <div key={label as string} className="border border-border p-3 bg-black/20">
+                <div className="text-xs text-muted-foreground mb-0.5">{label as string}</div>
+                <div className="font-mono text-sm">{(value as string) || "—"}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DnsTool({ initialTarget }: { initialTarget: string }) {
+  const [domain, setDomain] = useState(initialTarget);
+  const [recType, setRecType] = useState("A");
+  const lookup = useLookupDns();
+
+  const handleLookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (domain.trim()) lookup.mutate({ data: { domain: domain.trim(), type: recType as any } });
+  };
+
+  const TYPE_COLORS: Record<string, string> = {
+    A: "text-cyan-400", AAAA: "text-blue-400", MX: "text-purple-400",
+    NS: "text-amber-400", TXT: "text-emerald-400", CNAME: "text-pink-400",
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-primary uppercase">DNS 조회 / DNS LOOKUP</h2>
+      <form onSubmit={handleLookup} className="flex gap-2">
+        <input required type="text" value={domain} onChange={e => setDomain(e.target.value)}
+          placeholder="예: google.com" className="flex-1 bg-black/40 border border-border p-3 font-mono outline-none focus:border-primary" />
+        <select value={recType} onChange={e => setRecType(e.target.value)}
+          className="bg-black border border-border p-3 text-sm text-primary outline-none focus:border-primary">
+          {["A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA", "PTR"].map(t => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+        <button disabled={lookup.isPending} className="px-6 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 disabled:opacity-50">조회</button>
+      </form>
+
+      {lookup.isPending && <div className="py-10 flex justify-center"><RadarLoader /></div>}
+
+      {lookup.isSuccess && lookup.data && (
+        <div className="space-y-2 animate-in fade-in">
+          {lookup.data.error && (
+            <div className="p-3 border border-amber-500 bg-amber-500/10 text-amber-400 text-sm">{lookup.data.error}</div>
+          )}
+          <div className="text-xs text-muted-foreground">{lookup.data.domain} ({lookup.data.type}) — {lookup.data.records.length}개 레코드</div>
+          {lookup.data.records.map((r, i) => (
+            <div key={i} className="border border-border p-3 bg-black/20 flex items-start gap-4">
+              <span className={`font-bold font-mono text-sm w-14 flex-shrink-0 ${TYPE_COLORS[r.type] ?? "text-muted-foreground"}`}>{r.type}</span>
+              <span className="font-mono text-sm text-foreground break-all flex-1">{r.data}</span>
+              {r.TTL && <span className="text-xs text-muted-foreground/50 flex-shrink-0">TTL: {r.TTL}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SslTool({ initialTarget }: { initialTarget: string }) {
+  const [host, setHost] = useState(initialTarget);
+  const check = useCheckSsl();
+
+  const handleCheck = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (host.trim()) check.mutate({ data: { hostname: host.trim().replace(/^https?:\/\//, "") } });
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-primary uppercase">SSL 인증서 확인 / SSL CHECK</h2>
+      <form onSubmit={handleCheck} className="flex gap-2">
+        <input required type="text" value={host} onChange={e => setHost(e.target.value)}
+          placeholder="예: google.com" className="flex-1 bg-black/40 border border-border p-3 font-mono outline-none focus:border-primary" />
+        <button disabled={check.isPending} className="px-6 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 disabled:opacity-50">확인</button>
+      </form>
+
+      {check.isPending && <div className="py-10 flex justify-center"><RadarLoader /></div>}
+
+      {check.isSuccess && check.data && (
+        <div className="space-y-3 animate-in fade-in">
+          <div className={`p-4 border text-center ${check.data.valid ? "border-emerald-500 bg-emerald-500/10" : "border-destructive bg-destructive/10"}`}>
+            <div className={`text-3xl font-bold ${check.data.valid ? "text-emerald-500" : "text-destructive"}`}>
+              {check.data.valid ? "유효 / VALID" : "무효 / INVALID"}
+            </div>
+            {check.data.error && <div className="text-sm mt-1 text-destructive">{check.data.error}</div>}
+          </div>
+          {check.data.valid && (
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ["호스트", check.data.hostname],
+                ["발급 대상", check.data.subject],
+                ["발급 기관", check.data.issuer],
+                ["유효 시작", check.data.validFrom ? new Date(check.data.validFrom).toLocaleDateString("ko-KR") : "—"],
+                ["만료 일시", check.data.validTo ? new Date(check.data.validTo).toLocaleDateString("ko-KR") : "—"],
+                ["핑거프린트", check.data.fingerprint?.slice(0, 29) + "..."],
+              ].map(([label, value]) => (
+                <div key={label as string} className="border border-border p-3 bg-black/20">
+                  <div className="text-xs text-muted-foreground mb-0.5">{label as string}</div>
+                  <div className="font-mono text-sm break-all">{(value as string) || "—"}</div>
+                </div>
+              ))}
+              <div className={`border p-3 col-span-2 text-center ${(check.data.daysLeft ?? 99) < 30 ? "border-amber-500 bg-amber-500/10 text-amber-400" : "border-emerald-500/30 bg-black/20"}`}>
+                <div className="text-xs text-muted-foreground mb-0.5">잔여 유효 기간</div>
+                <div className="text-2xl font-bold">{check.data.daysLeft}일</div>
+              </div>
+              {check.data.sans && check.data.sans.length > 0 && (
+                <div className="border border-border p-3 bg-black/20 col-span-2">
+                  <div className="text-xs text-muted-foreground mb-1">SAN (Subject Alternative Names)</div>
+                  <div className="flex flex-wrap gap-1">
+                    {check.data.sans.map((san, i) => (
+                      <span key={i} className="text-xs font-mono bg-primary/10 border border-primary/20 text-primary px-1.5 py-0.5">{san}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BreachTool({ initialTarget }: { initialTarget: string }) {
   const [pwd, setPwd] = useState(initialTarget);
-  // We use useQuery directly but trigger refetch manually since it's a GET for security checks (pwnedpasswords API style)
-  const { data, isLoading, refetch, isFetching } = useCheckBreach({ password: pwd }, { query: { enabled: false, queryKey: getCheckBreachQueryKey({ password: pwd }) } });
+  const { data, refetch, isFetching } = useCheckBreach({ password: pwd }, { query: { enabled: false, queryKey: getCheckBreachQueryKey({ password: pwd }) } });
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
