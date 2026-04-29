@@ -120,6 +120,7 @@ export default function SettingsPage() {
     setPermission(ok ? "granted" : "denied");
     if (ok) {
       await refreshDevices();
+      window.dispatchEvent(new Event("mic-permission-granted"));
       toast({ title: "마이크 권한 허용됨", description: "이제 음성 기능을 사용할 수 있습니다." });
     } else {
       toast({

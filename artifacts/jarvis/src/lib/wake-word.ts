@@ -27,6 +27,8 @@ export function useWakeWord(
   const [permissionGranted, setPermissionGranted] = useState(false);
   const recognitionRef = useRef<any>(null);
   const shouldRestartRef = useRef(false);
+  const isStartingRef = useRef(false);
+  const pauseDepthRef = useRef(0);
 
   const stopListening = useCallback(() => {
     shouldRestartRef.current = false;
@@ -40,6 +42,10 @@ export function useWakeWord(
   }, []);
 
   const startListening = useCallback(async () => {
+    // re-entry guard: don't start if already starting or active
+    if (isStartingRef.current || recognitionRef.current) return;
+    // don't start if currently paused by another component
+    if (pauseDepthRef.current > 0) return;
     if (
       !("webkitSpeechRecognition" in window) &&
       !("SpeechRecognition" in window)
@@ -47,6 +53,7 @@ export function useWakeWord(
       setError("음성 인식을 지원하지 않는 브라우저입니다.");
       return;
     }
+    isStartingRef.current = true;
 
     try {
       const constraints: MediaStreamConstraints = {
@@ -58,6 +65,13 @@ export function useWakeWord(
     } catch (e: any) {
       setError(`마이크 권한이 필요합니다: ${e?.message || "거부됨"}`);
       setPermissionGranted(false);
+      isStartingRef.current = false;
+      return;
+    }
+
+    // double-check pause state after async permission step
+    if (pauseDepthRef.current > 0) {
+      isStartingRef.current = false;
       return;
     }
 
@@ -118,6 +132,10 @@ export function useWakeWord(
       recognition.start();
     } catch (e) {
       console.error("Failed to start recognition", e);
+      recognitionRef.current = null;
+      shouldRestartRef.current = false;
+    } finally {
+      isStartingRef.current = false;
     }
   }, [wakeWord, onWakeWordDetected, micDeviceId]);
 
@@ -126,6 +144,41 @@ export function useWakeWord(
       stopListening();
     };
   }, [stopListening]);
+
+  // External pause/resume (e.g. when main console takes over the mic).
+  // Uses a depth counter so nested pauses are paired correctly with resumes.
+  useEffect(() => {
+    const wasActiveStackRef = { current: [] as boolean[] };
+    const onPause = () => {
+      pauseDepthRef.current += 1;
+      const wasActive = !!recognitionRef.current || shouldRestartRef.current;
+      wasActiveStackRef.current.push(wasActive);
+      if (recognitionRef.current) {
+        shouldRestartRef.current = false;
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+        recognitionRef.current = null;
+        setIsListening(false);
+      }
+    };
+    const onResume = () => {
+      if (pauseDepthRef.current > 0) {
+        pauseDepthRef.current -= 1;
+      }
+      const wasActive = wasActiveStackRef.current.pop() ?? false;
+      // only restart when fully unpaused and the listener was previously active
+      if (pauseDepthRef.current === 0 && wasActive) {
+        startListening();
+      }
+    };
+    window.addEventListener("wake-word-pause", onPause);
+    window.addEventListener("wake-word-resume", onResume);
+    return () => {
+      window.removeEventListener("wake-word-pause", onPause);
+      window.removeEventListener("wake-word-resume", onResume);
+    };
+  }, [startListening]);
 
   return {
     isListening,

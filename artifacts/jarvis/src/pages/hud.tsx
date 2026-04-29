@@ -90,16 +90,22 @@ export default function HudPage() {
       return;
     }
 
+    // Pause wake-word listener FIRST so it doesn't fight us for the mic
+    window.dispatchEvent(new Event("wake-word-pause"));
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: prefs?.micDeviceId ? { deviceId: { exact: prefs.micDeviceId } } : true
       });
       stream.getTracks().forEach(t => t.stop());
-      window.dispatchEvent(new Event("mic-permission-granted"));
     } catch {
+      window.dispatchEvent(new Event("wake-word-resume"));
       toast({ title: "마이크 권한 필요", description: "브라우저 주소창 왼쪽 자물쇠 아이콘 → 마이크 허용 후 다시 시도해 주세요.", variant: "destructive" });
       return;
     }
+
+    // give Chrome a moment to release the recognizer
+    await new Promise((r) => setTimeout(r, 200));
 
     const recognition = new SpeechRecognition();
     recognition.lang = "ko-KR";
@@ -115,14 +121,30 @@ export default function HudPage() {
       }
       setInput(text);
     };
-    recognition.onend = () => setIsVoiceListening(false);
+    recognition.onend = () => {
+      setIsVoiceListening(false);
+      recognitionRef.current = null;
+      // Resume wake-word listener
+      window.dispatchEvent(new Event("wake-word-resume"));
+    };
     recognition.onerror = (event: any) => {
       setIsVoiceListening(false);
-      if (event.error !== "aborted" && event.error !== "no-speech") {
+      recognitionRef.current = null;
+      window.dispatchEvent(new Event("wake-word-resume"));
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        toast({ title: "마이크 권한 거부됨", description: "브라우저 주소창 자물쇠 아이콘에서 마이크를 허용해 주세요.", variant: "destructive" });
+      } else if (event.error !== "aborted" && event.error !== "no-speech") {
         toast({ title: "음성 인식 오류", description: event.error, variant: "destructive" });
       }
     };
-    recognition.start();
+    try {
+      recognition.start();
+    } catch (e: any) {
+      setIsVoiceListening(false);
+      recognitionRef.current = null;
+      window.dispatchEvent(new Event("wake-word-resume"));
+      toast({ title: "음성 인식 시작 실패", description: e?.message || "잠시 후 다시 시도해 주세요.", variant: "destructive" });
+    }
   }, [isVoiceListening, prefs?.micDeviceId, toast]);
 
   // Auto select first conversation or create one
