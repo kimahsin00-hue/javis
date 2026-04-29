@@ -478,6 +478,63 @@ export interface ReportResult {
   report: string;
 }
 
+export type NewsFeedCategory =
+  (typeof NewsFeedCategory)[keyof typeof NewsFeedCategory];
+
+export const NewsFeedCategory = {
+  kr: "kr",
+  global: "global",
+  advisory: "advisory",
+} as const;
+
+export type NewsFeedLang = (typeof NewsFeedLang)[keyof typeof NewsFeedLang];
+
+export const NewsFeedLang = {
+  ko: "ko",
+  en: "en",
+} as const;
+
+export interface NewsFeed {
+  id: string;
+  name: string;
+  category: NewsFeedCategory;
+  lang: NewsFeedLang;
+  desc: string;
+}
+
+export interface NewsItem {
+  title: string;
+  link: string;
+  pubDate: string;
+  summary: string;
+  source: string;
+  sourceName: string;
+}
+
+export type RecentCveEntrySeverity =
+  (typeof RecentCveEntrySeverity)[keyof typeof RecentCveEntrySeverity];
+
+export const RecentCveEntrySeverity = {
+  CRITICAL: "CRITICAL",
+  HIGH: "HIGH",
+  MEDIUM: "MEDIUM",
+  LOW: "LOW",
+  NONE: "NONE",
+} as const;
+
+export interface RecentCveEntry {
+  id: string;
+  ghsaId?: string | null;
+  publishedDate: string;
+  lastModified: string;
+  description: string;
+  severity: RecentCveEntrySeverity;
+  cvssScore?: number | null;
+  vectorString?: string | null;
+  references: string[];
+  url: string;
+}
+
 /**
  * Not found
  */
@@ -496,3 +553,30 @@ export type CheckBreachParams = {
    */
   password: string;
 };
+
+export type ListNewsItemsParams = {
+  /**
+   * @minLength 1
+   */
+  source: string;
+};
+
+export type ListRecentCvesParams = {
+  severity?: ListRecentCvesSeverity;
+  /**
+   * @minimum 1
+   * @maximum 50
+   */
+  limit?: number;
+};
+
+export type ListRecentCvesSeverity =
+  (typeof ListRecentCvesSeverity)[keyof typeof ListRecentCvesSeverity];
+
+export const ListRecentCvesSeverity = {
+  all: "all",
+  critical: "critical",
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;

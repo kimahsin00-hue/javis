@@ -13,6 +13,7 @@ import macrosRouter from "./macros";
 import prefsRouter from "./prefs";
 import quickResolveRouter from "./quick-resolve";
 import labRouter from "./lab";
+import newsRouter from "./news";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use("/macros", macrosRouter);
 router.use("/prefs", prefsRouter);
 router.use("/quick-resolve", quickResolveRouter);
 router.use("/lab", labRouter);
+router.use("/news", newsRouter);
 
 export default router;

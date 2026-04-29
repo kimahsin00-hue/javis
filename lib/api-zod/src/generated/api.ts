@@ -520,3 +520,57 @@ export const QuickResolveResponse = zod.object({
   }),
   message: zod.string(),
 });
+
+/**
+ * @summary List curated security news feeds
+ */
+export const ListNewsFeedsResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  category: zod.enum(["kr", "global", "advisory"]),
+  lang: zod.enum(["ko", "en"]),
+  desc: zod.string(),
+});
+export const ListNewsFeedsResponse = zod.array(ListNewsFeedsResponseItem);
+
+/**
+ * @summary Fetch and parse RSS items for a given source
+ */
+
+export const ListNewsItemsQueryParams = zod.object({
+  source: zod.coerce.string().min(1),
+});
+
+export const ListNewsItemsResponseItem = zod.object({
+  title: zod.string(),
+  link: zod.string(),
+  pubDate: zod.string(),
+  summary: zod.string(),
+  source: zod.string(),
+  sourceName: zod.string(),
+});
+export const ListNewsItemsResponse = zod.array(ListNewsItemsResponseItem);
+
+/**
+ * @summary Recent CVEs from GitHub Advisories (filtered by severity)
+ */
+export const listRecentCvesQueryLimitMax = 50;
+
+export const ListRecentCvesQueryParams = zod.object({
+  severity: zod.enum(["all", "critical", "high", "medium", "low"]).optional(),
+  limit: zod.coerce.number().min(1).max(listRecentCvesQueryLimitMax).optional(),
+});
+
+export const ListRecentCvesResponseItem = zod.object({
+  id: zod.string(),
+  ghsaId: zod.string().nullish(),
+  publishedDate: zod.string(),
+  lastModified: zod.string(),
+  description: zod.string(),
+  severity: zod.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE"]),
+  cvssScore: zod.number().nullish(),
+  vectorString: zod.string().nullish(),
+  references: zod.array(zod.string()),
+  url: zod.string(),
+});
+export const ListRecentCvesResponse = zod.array(ListRecentCvesResponseItem);

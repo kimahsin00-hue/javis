@@ -36,7 +36,11 @@ import type {
   IocEntry,
   IpLookupBody,
   IpLookupResult,
+  ListNewsItemsParams,
+  ListRecentCvesParams,
   Macro,
+  NewsFeed,
+  NewsItem,
   NotFoundResponse,
   PasswordCheckBody,
   PasswordCheckResult,
@@ -46,6 +50,7 @@ import type {
   PhishingAnalyzeResult,
   QuickResolveBody,
   QuickResolveResult,
+  RecentCveEntry,
   ReportResult,
   SearchCveParams,
   SendMessageBody,
@@ -2738,3 +2743,266 @@ export const useQuickResolve = <
 > => {
   return useMutation(getQuickResolveMutationOptions(options));
 };
+
+/**
+ * @summary List curated security news feeds
+ */
+export const getListNewsFeedsUrl = () => {
+  return `/api/news/feeds`;
+};
+
+export const listNewsFeeds = async (
+  options?: RequestInit,
+): Promise<NewsFeed[]> => {
+  return customFetch<NewsFeed[]>(getListNewsFeedsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListNewsFeedsQueryKey = () => {
+  return [`/api/news/feeds`] as const;
+};
+
+export const getListNewsFeedsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listNewsFeeds>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNewsFeeds>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListNewsFeedsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listNewsFeeds>>> = ({
+    signal,
+  }) => listNewsFeeds({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listNewsFeeds>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListNewsFeedsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listNewsFeeds>>
+>;
+export type ListNewsFeedsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List curated security news feeds
+ */
+
+export function useListNewsFeeds<
+  TData = Awaited<ReturnType<typeof listNewsFeeds>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNewsFeeds>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListNewsFeedsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Fetch and parse RSS items for a given source
+ */
+export const getListNewsItemsUrl = (params: ListNewsItemsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/news/items?${stringifiedParams}`
+    : `/api/news/items`;
+};
+
+export const listNewsItems = async (
+  params: ListNewsItemsParams,
+  options?: RequestInit,
+): Promise<NewsItem[]> => {
+  return customFetch<NewsItem[]>(getListNewsItemsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListNewsItemsQueryKey = (params?: ListNewsItemsParams) => {
+  return [`/api/news/items`, ...(params ? [params] : [])] as const;
+};
+
+export const getListNewsItemsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listNewsItems>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListNewsItemsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listNewsItems>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListNewsItemsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listNewsItems>>> = ({
+    signal,
+  }) => listNewsItems(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listNewsItems>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListNewsItemsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listNewsItems>>
+>;
+export type ListNewsItemsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Fetch and parse RSS items for a given source
+ */
+
+export function useListNewsItems<
+  TData = Awaited<ReturnType<typeof listNewsItems>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListNewsItemsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listNewsItems>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListNewsItemsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Recent CVEs from GitHub Advisories (filtered by severity)
+ */
+export const getListRecentCvesUrl = (params?: ListRecentCvesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/news/cve-recent?${stringifiedParams}`
+    : `/api/news/cve-recent`;
+};
+
+export const listRecentCves = async (
+  params?: ListRecentCvesParams,
+  options?: RequestInit,
+): Promise<RecentCveEntry[]> => {
+  return customFetch<RecentCveEntry[]>(getListRecentCvesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRecentCvesQueryKey = (params?: ListRecentCvesParams) => {
+  return [`/api/news/cve-recent`, ...(params ? [params] : [])] as const;
+};
+
+export const getListRecentCvesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRecentCves>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListRecentCvesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRecentCves>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRecentCvesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentCves>>> = ({
+    signal,
+  }) => listRecentCves(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRecentCves>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRecentCvesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRecentCves>>
+>;
+export type ListRecentCvesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recent CVEs from GitHub Advisories (filtered by severity)
+ */
+
+export function useListRecentCves<
+  TData = Awaited<ReturnType<typeof listRecentCves>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListRecentCvesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRecentCves>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRecentCvesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

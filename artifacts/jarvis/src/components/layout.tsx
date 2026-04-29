@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import {
   Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
-  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock,
+  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper,
 } from "lucide-react";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
@@ -167,6 +167,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <NavItem href="/tools" icon={<Shield className="w-4 h-4" />} label="보안 도구" sub="해시·DNS·IP" active={location.startsWith("/tools")} />
             <NavItem href="/lab" icon={<Crosshair className="w-4 h-4" />} label="Pentest Lab" sub="실습 빌더" active={location.startsWith("/lab")} />
             <NavItem href="/ioc" icon={<Database className="w-4 h-4" />} label="IOC 관리" sub="침해지표" active={location.startsWith("/ioc")} />
+          </NavGroup>
+
+          <NavGroup label="INTEL">
+            <NavItem href="/news" icon={<Newspaper className="w-4 h-4" />} label="보안 뉴스" sub="RSS·CVE" active={location.startsWith("/news")} />
           </NavGroup>
 
           <NavGroup label="WORKSPACE">
