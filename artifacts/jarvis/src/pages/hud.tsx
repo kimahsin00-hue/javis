@@ -3,7 +3,9 @@ import {
   useListConversations, useGetConversation, useCreateConversation,
   useDeleteConversation, getListConversationsQueryKey, getGetConversationQueryKey,
   useGetPrefs, useSummarizeConversation, useGenerateReport,
+  useListShortcuts, useListMacros,
 } from "@workspace/api-client-react";
+import { buildTriggers, matchTrigger } from "@/lib/trigger-match";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
@@ -57,6 +59,8 @@ export default function HudPage() {
   const createConvo = useCreateConversation();
   const deleteConvo = useDeleteConversation();
   const { data: prefs } = useGetPrefs();
+  const { data: shortcuts } = useListShortcuts();
+  const { data: macros } = useListMacros();
   const summarize = useSummarizeConversation();
   const generateReport = useGenerateReport();
 
@@ -175,7 +179,36 @@ export default function HudPage() {
       if (!activeId || isStreaming) return;
 
       if (cmd) {
-        // Wake word + command in one breath -> acknowledge briefly + send
+        // First, check if the spoken command matches a user trigger/macro
+        const triggers = buildTriggers(
+          shortcuts?.map((s) => ({ trigger: s.trigger, url: s.url, label: s.label })),
+          macros?.map((m) => ({ trigger: m.trigger, urls: m.urls, name: m.name })),
+        );
+        const matched = matchTrigger(cmd, triggers);
+        if (matched) {
+          matched.urls.forEach((url) => window.open(url, "_blank"));
+          toast({
+            title: matched.type === "macro" ? "매크로 실행 (음성)" : "단축어 실행 (음성)",
+            description: `${matched.label} (${matched.urls.length}개)`,
+          });
+          try {
+            if (prefs?.ttsEnabled) {
+              const blob = await fetchTtsBlob(
+                matched.type === "macro"
+                  ? `${matched.label} 매크로를 실행합니다.`
+                  : `${matched.label}을 엽니다.`,
+                persona.voice,
+              );
+              const url = URL.createObjectURL(blob);
+              const audio = new Audio(url);
+              if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
+              audio.play().catch(() => {});
+            }
+          } catch {}
+          return;
+        }
+
+        // Wake word + command in one breath -> acknowledge briefly + send to AI
         try {
           if (prefs?.ttsEnabled) {
             const blob = await fetchTtsBlob("네", persona.voice);
@@ -208,7 +241,7 @@ export default function HudPage() {
     };
     window.addEventListener("wake-word-command", handleWakeWord);
     return () => window.removeEventListener("wake-word-command", handleWakeWord);
-  }, [activeId, isStreaming, isVoiceListening, prefs?.ttsEnabled, prefs?.speakerDeviceId, persona.voice, startVoiceInput, toast]);
+  }, [activeId, isStreaming, isVoiceListening, prefs?.ttsEnabled, prefs?.speakerDeviceId, persona.voice, startVoiceInput, toast, shortcuts, macros]);
 
   // PTT hotkey events
   useEffect(() => {
