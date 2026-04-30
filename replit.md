@@ -45,6 +45,13 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 `jarvis | friday | edith` — system prompts in `artifacts/api-server/src/lib/personas.ts`. Persona is loaded per-message from the `userPrefs.persona` row.
 
+## Operator Gate (Apr 2026)
+
+- Single-operator login gate. Credentials live in `OPERATOR_USERNAME` + `OPERATOR_PASSWORD` env secrets; HMAC-signed session token stored in HTTP-only cookie `haean_session` (30 day TTL), signed with `SESSION_SECRET`. No DB row for the user — the cookie *is* the session.
+- Server: `artifacts/api-server/src/lib/auth.ts` (token sign/verify + `requireAuth` middleware) and `routes/auth.ts` (`POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/status`). Mounted in `app.ts` via `app.use("/api", requireAuth, router)`. Public allowlist (no auth required): `/auth/*`, `/healthz`, `/push/vapid-public-key`. Per-IP login rate limit: 8 attempts / 15 min then 15 min lockout. If `OPERATOR_*` not set the gate auto-disables (dev convenience).
+- Client: `artifacts/jarvis/src/components/auth-gate.tsx` wraps the Router and renders `pages/login.tsx` when `/api/auth/me` reports unauthenticated. Sidebar has a small logout icon button (next to 환경설정) that calls `POST /api/auth/logout` and dispatches `window` event `haean:logged-out` so the gate re-shows the login screen without a full reload.
+- NIS emblem PNG (`src/assets/nis-emblem.png`, transparent bg) is shown on the login screen (large, with gold drop-shadow) and in the sidebar header (small, replacing the previous text-only watermark).
+
 ## P8 C 패키지 — 어디서나 자비스 (Apr 2026)
 
 - **Web Push (VAPID)** — `lib/push.ts` wraps `web-push`; service worker (`public/service-worker.js`, cache `haean-cache-v6`) handles `push` events with title HAEAN OS + tag/renotify so multiple alerts coalesce. Settings → "푸시 알림 / Web Push" toggles per-device subscription via `lib/push-client.ts` (fetches public key, requests permission, registers, POSTs to `/api/push/subscribe`).

@@ -18,9 +18,11 @@ import filesRouter from "./files";
 import eventsRouter from "./events";
 import pushRouter from "./push";
 import syncRouter from "./sync";
+import authRouter from "./auth";
 
 const router: IRouter = Router();
 
+router.use("/auth", authRouter);
 router.use(healthRouter);
 router.use("/conversations", conversationsRouter);
 router.use("/conversations", chatRouter);

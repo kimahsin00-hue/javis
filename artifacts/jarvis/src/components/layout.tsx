@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import {
   Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
   StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper, Bell, CalendarDays,
+  LogOut,
 } from "lucide-react";
 import { CheatsheetModal } from "./cheatsheet-modal";
 import { useGetPrefs } from "@workspace/api-client-react";
@@ -12,6 +13,8 @@ import { useWakeWord } from "@/lib/wake-word";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useHotkeys } from "@/lib/hotkeys";
+import { logoutOperator } from "@/lib/auth";
+import nisEmblem from "@/assets/nis-emblem.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -139,13 +142,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside className="w-64 border-r border-border flex flex-col bg-sidebar/85 backdrop-blur-md z-10 relative">
-        {/* NIS watermark — agency identity */}
-        <div className="px-4 pt-2.5 pb-1 border-b border-border/60 bg-primary/[0.04]">
-          <div className="text-[8.5px] tracking-[0.28em] text-primary/75 font-bold uppercase leading-tight">
-            국가정보원
-          </div>
-          <div className="text-[7.5px] tracking-[0.32em] text-muted-foreground/70 uppercase leading-tight mt-0.5">
-            National Intelligence Service
+        {/* NIS emblem + agency identity */}
+        <div className="px-3 pt-2 pb-1.5 border-b border-border/60 bg-primary/[0.04] flex items-center gap-2.5">
+          <img
+            src={nisEmblem}
+            alt="국가정보원 휘장"
+            className="h-8 w-auto opacity-90 flex-shrink-0"
+            style={{ filter: "drop-shadow(0 0 4px rgba(201,169,110,0.35))" }}
+          />
+          <div className="min-w-0 leading-tight">
+            <div className="text-[8.5px] tracking-[0.28em] text-primary/80 font-bold uppercase truncate">
+              국가정보원
+            </div>
+            <div className="text-[7px] tracking-[0.3em] text-muted-foreground/70 uppercase truncate mt-0.5">
+              National Intelligence Service
+            </div>
           </div>
         </div>
 
@@ -244,17 +255,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <Link
-            href="/settings"
-            className={`flex items-center justify-center gap-2 p-2 border text-xs transition-all hud-interactive ${
-              location.startsWith("/settings")
-                ? "bg-primary/15 border-primary/40 text-primary hud-glow"
-                : "bg-muted/20 border-border text-muted-foreground hover:text-primary"
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span className="tracking-widest">환경설정</span>
-          </Link>
+          <div className="flex gap-2">
+            <Link
+              href="/settings"
+              className={`flex-1 flex items-center justify-center gap-2 p-2 border text-xs transition-all hud-interactive ${
+                location.startsWith("/settings")
+                  ? "bg-primary/15 border-primary/40 text-primary hud-glow"
+                  : "bg-muted/20 border-border text-muted-foreground hover:text-primary"
+              }`}
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span className="tracking-widest">환경설정</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutOperator();
+                window.dispatchEvent(new Event("haean:logged-out"));
+              }}
+              title="로그아웃"
+              aria-label="로그아웃"
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 border border-border bg-muted/20 text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-all hud-interactive text-xs"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </aside>
 
