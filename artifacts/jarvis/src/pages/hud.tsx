@@ -19,7 +19,8 @@ import { playTtsBlob, stopTts } from "@/lib/tts-player";
 import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { Dashboard } from "@/components/dashboard";
-import { Send, Plus, Trash2, Mic, MicOff, Download, FileText, X, Copy, Check, FileDown, Paperclip, Upload, Loader2, FileWarning, Image as ImageIcon } from "lucide-react";
+import { Send, Plus, Trash2, Mic, MicOff, Download, FileText, X, Copy, Check, FileDown, Paperclip, Upload, Loader2, FileWarning, Image as ImageIcon, MessagesSquare } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { PERSONAS } from "@/lib/personas";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
@@ -87,6 +88,7 @@ export default function HudPage() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [isAnalyzingFile, setIsAnalyzingFile] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [mobileSessionsOpen, setMobileSessionsOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -607,10 +609,21 @@ export default function HudPage() {
     });
   };
 
-  return (
-    <div className="flex h-full w-full">
-      {/* Left Sidebar - Chat History */}
-      <div className="w-60 border-r border-border bg-black/40 flex flex-col flex-shrink-0">
+  // Auto-close mobile sessions drawer when an active conversation is picked
+  useEffect(() => { setMobileSessionsOpen(false); }, [activeId]);
+
+  // Auto-close mobile drawer when viewport grows past the md breakpoint,
+  // otherwise the SheetOverlay would linger on desktop and block clicks.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = (e: MediaQueryListEvent) => { if (e.matches) setMobileSessionsOpen(false); };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const sessionsPanel = (
+    <div className="w-full h-full bg-black/40 flex flex-col">
         <div className="hud-section-header flex justify-between items-center">
           <span>◆ 대화 세션 / SESSIONS</span>
           <button onClick={handleCreate} disabled={createConvo.isPending} className="p-1 hover:bg-primary/20 text-primary transition-colors border border-primary/30" title="새 세션 (Ctrl+N)">
@@ -624,7 +637,7 @@ export default function HudPage() {
             conversations?.map(c => (
               <div
                 key={c.id}
-                onClick={() => setActiveId(c.id)}
+                onClick={() => { setActiveId(c.id); setMobileSessionsOpen(false); }}
                 className={`group px-2.5 py-2 flex justify-between items-center cursor-pointer border-l-2 transition-all ${
                   activeId === c.id
                   ? "bg-primary/10 border-primary text-primary hud-glow"
@@ -671,11 +684,39 @@ export default function HudPage() {
             </button>
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-full w-full">
+      {/* Desktop sessions sidebar (md+) */}
+      <aside className="hidden md:flex w-60 border-r border-border flex-shrink-0">
+        {sessionsPanel}
+      </aside>
+
+      {/* Mobile sessions drawer (<md) */}
+      <Sheet open={mobileSessionsOpen} onOpenChange={setMobileSessionsOpen}>
+        <SheetContent side="left" className="w-72 max-w-[80vw] p-0 border-r border-border bg-sidebar md:hidden [&_.hud-section-header]:pr-12">
+          <SheetTitle className="sr-only">대화 세션</SheetTitle>
+          <SheetDescription className="sr-only">진행 중이거나 이전에 만든 대화 세션 목록</SheetDescription>
+          {sessionsPanel}
+        </SheetContent>
+      </Sheet>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col relative min-w-0">
         <audio ref={audioRef} className="hidden" />
+
+        {/* Mobile-only sessions toggle (floating, top-left of chat area) */}
+        <button
+          type="button"
+          onClick={() => setMobileSessionsOpen(true)}
+          aria-label="세션 열기"
+          className="md:hidden absolute top-2 left-2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 border border-primary/40 bg-black/70 backdrop-blur-sm text-xs text-primary hover:bg-primary/10 transition-all hud-interactive"
+        >
+          <MessagesSquare className="w-3.5 h-3.5" />
+          <span className="tracking-widest">세션</span>
+        </button>
 
         {/* Summary overlay */}
         {summaryText && (
