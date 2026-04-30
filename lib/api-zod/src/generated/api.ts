@@ -363,6 +363,75 @@ export const DeleteIocParams = zod.object({
 });
 
 /**
+ * @summary List calendar events (optional date range)
+ */
+export const ListEventsQueryParams = zod.object({
+  from: zod.coerce
+    .string()
+    .optional()
+    .describe("ISO date-time lower bound (inclusive)"),
+  to: zod.coerce
+    .string()
+    .optional()
+    .describe("ISO date-time upper bound (exclusive)"),
+});
+
+export const ListEventsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  startAt: zod.string(),
+  endAt: zod.string().nullish(),
+  location: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  source: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListEventsResponse = zod.array(ListEventsResponseItem);
+
+/**
+ * @summary Add a calendar event
+ */
+
+export const CreateEventBody = zod.object({
+  title: zod.string().min(1),
+  startAt: zod.string().describe("ISO date-time"),
+  endAt: zod.string().nullish(),
+  location: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  source: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete a calendar event
+ */
+
+export const DeleteEventParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+/**
+ * @summary Parse a natural-language Korean phrase into a calendar event proposal
+ */
+
+export const ParseEventNlBody = zod.object({
+  text: zod.string().min(1),
+  nowIso: zod
+    .string()
+    .nullish()
+    .describe('Reference \"now\" in ISO format (defaults to server time)'),
+});
+
+export const ParseEventNlResponse = zod.object({
+  ok: zod.boolean(),
+  title: zod.string().nullish(),
+  startAt: zod.string().nullish(),
+  endAt: zod.string().nullish(),
+  location: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  message: zod.string(),
+});
+
+/**
  * @summary Generate a short summary of a conversation
  */
 

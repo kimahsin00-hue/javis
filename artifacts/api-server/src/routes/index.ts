@@ -15,6 +15,7 @@ import quickResolveRouter from "./quick-resolve";
 import labRouter from "./lab";
 import newsRouter from "./news";
 import filesRouter from "./files";
+import eventsRouter from "./events";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use("/quick-resolve", quickResolveRouter);
 router.use("/lab", labRouter);
 router.use("/news", newsRouter);
 router.use("/files", filesRouter);
+router.use("/events", eventsRouter);
 
 export default router;

@@ -474,6 +474,45 @@ export interface SummarizeResult {
   summary: string;
 }
 
+export interface CalendarEvent {
+  id: number;
+  title: string;
+  startAt: string;
+  endAt?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  source: string;
+  createdAt: string;
+}
+
+export interface CreateEventBody {
+  /** @minLength 1 */
+  title: string;
+  /** ISO date-time */
+  startAt: string;
+  endAt?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  source?: string | null;
+}
+
+export interface ParseEventBody {
+  /** @minLength 1 */
+  text: string;
+  /** Reference "now" in ISO format (defaults to server time) */
+  nowIso?: string | null;
+}
+
+export interface ParsedEvent {
+  ok: boolean;
+  title?: string | null;
+  startAt?: string | null;
+  endAt?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  message: string;
+}
+
 export interface ReportResult {
   report: string;
 }
@@ -552,6 +591,17 @@ export type CheckBreachParams = {
    * @minLength 1
    */
   password: string;
+};
+
+export type ListEventsParams = {
+  /**
+   * ISO date-time lower bound (inclusive)
+   */
+  from?: string;
+  /**
+   * ISO date-time upper bound (exclusive)
+   */
+  to?: string;
 };
 
 export type ListNewsItemsParams = {

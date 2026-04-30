@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput,
@@ -6,9 +6,14 @@ import {
 } from "@/components/ui/command";
 import {
   Activity, Wrench, Newspaper, Database, Crosshair, FileText, Zap, Settings,
-  Bell, Sparkles, Loader2,
+  Bell, Sparkles, Loader2, History, CalendarDays, StickyNote,
 } from "lucide-react";
 import { isSafeHttpUrl, openExternal } from "@/lib/url-safe";
+import {
+  useListIocs, useListShortcuts, useListMacros, useListEvents,
+} from "@workspace/api-client-react";
+import { loadNotes, type Note } from "@/lib/notes-store";
+import { loadHistory, pushHistory, clearHistory } from "@/lib/palette-history";
 
 interface PageEntry {
   path: string;
@@ -19,15 +24,16 @@ interface PageEntry {
 }
 
 const PAGES: PageEntry[] = [
-  { path: "/",          label: "메인 콘솔",        hint: "HUD 대시보드 / 채팅", icon: <Activity className="w-4 h-4" />,  keywords: ["hud", "console", "dashboard", "chat", "메인", "대시보드", "콘솔", "채팅"] },
-  { path: "/tools",     label: "보안 도구",        hint: "IP/DNS/SSL/해시/CVE",  icon: <Wrench className="w-4 h-4" />,    keywords: ["tools", "도구", "ip", "dns", "ssl", "hash", "cve", "보안"] },
-  { path: "/news",      label: "보안 뉴스",        hint: "RSS + CVE 인텔",       icon: <Newspaper className="w-4 h-4" />, keywords: ["news", "뉴스", "intel", "rss", "cve", "보안뉴스"] },
-  { path: "/watchlist", label: "키워드 워치리스트", hint: "알림 + 매치 기록",     icon: <Bell className="w-4 h-4" />,      keywords: ["watchlist", "워치", "watch", "알림", "키워드", "notify"] },
-  { path: "/ioc",       label: "IOC 관리",         hint: "침해지표 CRUD",        icon: <Database className="w-4 h-4" />,  keywords: ["ioc", "indicator", "침해지표"] },
-  { path: "/lab",       label: "Pentest Lab",      hint: "시나리오 + 페이로드",  icon: <Crosshair className="w-4 h-4" />, keywords: ["lab", "pentest", "xss", "ssti", "nmap", "msf", "실습"] },
+  { path: "/",          label: "메인 콘솔",        hint: "HUD 대시보드 / 채팅", icon: <Activity className="w-4 h-4" />,    keywords: ["hud", "console", "dashboard", "chat", "메인", "대시보드", "콘솔", "채팅"] },
+  { path: "/calendar",  label: "캘린더",           hint: "일정·예약",           icon: <CalendarDays className="w-4 h-4" />, keywords: ["calendar", "schedule", "일정", "캘린더", "스케줄", "예약", "약속"] },
+  { path: "/tools",     label: "보안 도구",        hint: "IP/DNS/SSL/해시/CVE", icon: <Wrench className="w-4 h-4" />,      keywords: ["tools", "도구", "ip", "dns", "ssl", "hash", "cve", "보안"] },
+  { path: "/news",      label: "보안 뉴스",        hint: "RSS + CVE 인텔",      icon: <Newspaper className="w-4 h-4" />,   keywords: ["news", "뉴스", "intel", "rss", "cve", "보안뉴스"] },
+  { path: "/watchlist", label: "키워드 워치리스트", hint: "알림 + 매치 기록",    icon: <Bell className="w-4 h-4" />,        keywords: ["watchlist", "워치", "watch", "알림", "키워드", "notify"] },
+  { path: "/ioc",       label: "IOC 관리",         hint: "침해지표 CRUD",       icon: <Database className="w-4 h-4" />,    keywords: ["ioc", "indicator", "침해지표"] },
+  { path: "/lab",       label: "Pentest Lab",      hint: "시나리오 + 페이로드", icon: <Crosshair className="w-4 h-4" />,   keywords: ["lab", "pentest", "xss", "ssti", "nmap", "msf", "실습"] },
   { path: "/notes",     label: "노트",             hint: "스크래치패드 + 템플릿", icon: <FileText className="w-4 h-4" />,  keywords: ["notes", "노트", "memo", "메모", "scratch"] },
-  { path: "/shortcuts", label: "단축어",           hint: "트리거 + 매크로",      icon: <Zap className="w-4 h-4" />,       keywords: ["shortcuts", "단축어", "단축키", "macro", "매크로", "trigger"] },
-  { path: "/settings",  label: "환경설정",         hint: "페르소나/음성/테마",    icon: <Settings className="w-4 h-4" />,  keywords: ["settings", "설정", "환경", "persona", "voice", "theme", "tts"] },
+  { path: "/shortcuts", label: "단축어",           hint: "트리거 + 매크로",     icon: <Zap className="w-4 h-4" />,         keywords: ["shortcuts", "단축어", "단축키", "macro", "매크로", "trigger"] },
+  { path: "/settings",  label: "환경설정",         hint: "페르소나/음성/테마",  icon: <Settings className="w-4 h-4" />,    keywords: ["settings", "설정", "환경", "persona", "voice", "theme", "tts"] },
 ];
 
 type QuickResolveAction = {
@@ -54,6 +60,11 @@ const TOOL_ROUTE: Record<string, string> = {
   "breach": "/tools/breach",
 };
 
+const fmtKst = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hour12: false,
+});
+
 export function CommandPalette({
   open,
   onOpenChange,
@@ -66,6 +77,13 @@ export function CommandPalette({
   const [resolving, setResolving] = useState(false);
   const [aiResult, setAiResult] = useState<QuickResolveResp | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [history, setHistory] = useState<string[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+
+  const { data: iocs } = useListIocs();
+  const { data: shortcuts } = useListShortcuts();
+  const { data: macros } = useListMacros();
+  const { data: events } = useListEvents();
 
   useEffect(() => {
     if (!open) {
@@ -73,6 +91,9 @@ export function CommandPalette({
       setAiResult(null);
       setAiError(null);
       setResolving(false);
+    } else {
+      setHistory(loadHistory());
+      setNotes(loadNotes());
     }
   }, [open]);
 
@@ -101,6 +122,8 @@ export function CommandPalette({
         setAiError(j.error ?? "명령 해석 실패");
       } else {
         setAiResult(j);
+        pushHistory(text);
+        setHistory(loadHistory());
       }
     } catch (e: any) {
       setAiError(e?.message ?? "네트워크 오류");
@@ -109,11 +132,63 @@ export function CommandPalette({
     }
   };
 
+  const trimmedQuery = query.trim().toLowerCase();
+
+  // Filter helpers
+  const matchedIocs = useMemo(() => {
+    if (!trimmedQuery || !iocs) return [];
+    return iocs
+      .filter(
+        (i) =>
+          i.value.toLowerCase().includes(trimmedQuery) ||
+          (i.notes?.toLowerCase().includes(trimmedQuery) ?? false) ||
+          i.type.toLowerCase().includes(trimmedQuery),
+      )
+      .slice(0, 6);
+  }, [iocs, trimmedQuery]);
+
+  const matchedNotes = useMemo(() => {
+    if (!trimmedQuery) return [];
+    return notes
+      .filter((n) => n.content.toLowerCase().includes(trimmedQuery))
+      .slice(0, 6);
+  }, [notes, trimmedQuery]);
+
+  const matchedShortcuts = useMemo(() => {
+    if (!trimmedQuery || !shortcuts) return [];
+    return shortcuts
+      .filter(
+        (s) =>
+          s.trigger.toLowerCase().includes(trimmedQuery) ||
+          (s.label?.toLowerCase().includes(trimmedQuery) ?? false),
+      )
+      .slice(0, 6);
+  }, [shortcuts, trimmedQuery]);
+
+  const matchedMacros = useMemo(() => {
+    if (!trimmedQuery || !macros) return [];
+    return macros
+      .filter((m) => m.name.toLowerCase().includes(trimmedQuery))
+      .slice(0, 6);
+  }, [macros, trimmedQuery]);
+
+  const matchedEvents = useMemo(() => {
+    if (!trimmedQuery || !events) return [];
+    return events
+      .filter(
+        (e) =>
+          e.title.toLowerCase().includes(trimmedQuery) ||
+          (e.location?.toLowerCase().includes(trimmedQuery) ?? false) ||
+          (e.notes?.toLowerCase().includes(trimmedQuery) ?? false),
+      )
+      .slice(0, 6);
+  }, [events, trimmedQuery]);
+
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <Command shouldFilter={true} className="bg-background">
         <CommandInput
-          placeholder="페이지 / 도구 검색 또는 자연어 명령... (Ctrl/⌘+Enter 자연어 해석)"
+          placeholder="페이지 / IOC / 노트 / 일정 검색 또는 자연어 명령... (⌘+Enter 자연어 해석)"
           value={query}
           onValueChange={setQuery}
           onKeyDown={(e) => {
@@ -140,6 +215,36 @@ export function CommandPalette({
             </div>
           </CommandEmpty>
 
+          {!trimmedQuery && history.length > 0 && (
+            <>
+              <CommandGroup heading="최근 명령">
+                {history.map((h, i) => (
+                  <CommandItem
+                    key={`hist-${i}`}
+                    value={`__hist__ ${h}`}
+                    onSelect={() => {
+                      setQuery(h);
+                    }}
+                  >
+                    <History className="w-4 h-4 mr-2 text-muted-foreground" />
+                    <span className="flex-1 truncate">{h}</span>
+                  </CommandItem>
+                ))}
+                <CommandItem
+                  value="__hist_clear__"
+                  onSelect={() => {
+                    clearHistory();
+                    setHistory([]);
+                  }}
+                  className="text-[10px] text-muted-foreground/70"
+                >
+                  <span className="ml-6">기록 지우기</span>
+                </CommandItem>
+              </CommandGroup>
+              <CommandSeparator />
+            </>
+          )}
+
           <CommandGroup heading="페이지 이동">
             {PAGES.map((p) => (
               <CommandItem
@@ -154,6 +259,96 @@ export function CommandPalette({
             ))}
           </CommandGroup>
 
+          {matchedEvents.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="일정">
+                {matchedEvents.map((ev) => (
+                  <CommandItem
+                    key={`ev-${ev.id}`}
+                    value={`event-${ev.id} ${ev.title} ${ev.location ?? ""}`}
+                    onSelect={() => goto("/calendar")}
+                  >
+                    <CalendarDays className="w-4 h-4 mr-2 text-primary" />
+                    <span className="flex-1 truncate">{ev.title}</span>
+                    <span className="text-[10px] text-muted-foreground ml-2 font-mono">
+                      {fmtKst.format(new Date(ev.startAt))}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+
+          {matchedIocs.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="IOC">
+                {matchedIocs.map((i) => (
+                  <CommandItem
+                    key={`ioc-${i.id}`}
+                    value={`ioc-${i.id} ${i.value} ${i.type}`}
+                    onSelect={() => goto("/ioc")}
+                  >
+                    <Database className="w-4 h-4 mr-2 text-primary" />
+                    <span className="flex-1 truncate font-mono text-xs">{i.value}</span>
+                    <span className="text-[10px] text-muted-foreground ml-2 uppercase">{i.type}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+
+          {matchedNotes.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="노트">
+                {matchedNotes.map((n) => (
+                  <CommandItem
+                    key={`note-${n.id}`}
+                    value={`note-${n.id} ${n.content.slice(0, 60)}`}
+                    onSelect={() => goto("/notes")}
+                  >
+                    <StickyNote className="w-4 h-4 mr-2 text-primary" />
+                    <span className="flex-1 truncate text-xs">{n.content.slice(0, 80)}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+
+          {(matchedShortcuts.length > 0 || matchedMacros.length > 0) && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="단축어 · 매크로">
+                {matchedShortcuts.map((s) => (
+                  <CommandItem
+                    key={`sc-${s.id}`}
+                    value={`sc-${s.id} ${s.trigger} ${s.label ?? ""}`}
+                    onSelect={() => goto("/shortcuts")}
+                  >
+                    <Zap className="w-4 h-4 mr-2 text-primary" />
+                    <span className="flex-1 truncate text-xs">
+                      <span className="text-amber-300 font-mono">{s.trigger}</span>
+                      {s.label && <span className="text-muted-foreground ml-2">— {s.label}</span>}
+                    </span>
+                  </CommandItem>
+                ))}
+                {matchedMacros.map((m) => (
+                  <CommandItem
+                    key={`mc-${m.id}`}
+                    value={`mc-${m.id} ${m.name}`}
+                    onSelect={() => goto("/shortcuts")}
+                  >
+                    <Crosshair className="w-4 h-4 mr-2 text-primary" />
+                    <span className="flex-1 truncate text-xs">{m.name}</span>
+                    <span className="text-[10px] text-muted-foreground ml-2">매크로</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+
           <CommandSeparator />
 
           <CommandGroup heading="자연어 해석 (AI)">
@@ -164,7 +359,7 @@ export function CommandPalette({
                 <Sparkles className="w-4 h-4 mr-2 text-amber-400" />
               )}
               <span className="flex-1">
-                {query.trim() ? `"${query}" 해석 요청` : "검색어를 입력 후 Enter"}
+                {query.trim() ? `"${query}" 해석 요청` : "검색어를 입력 후 ⌘+Enter"}
               </span>
               <span className="text-[10px] text-muted-foreground ml-2">⌘+Enter</span>
             </CommandItem>
@@ -204,7 +399,6 @@ function ResolveResult({
     openExternal(u);
   };
 
-  // Filter URLs to safe http(s) only — protect against javascript:/data:/etc.
   const safeUrls = (a?.urls ?? []).filter(isSafeHttpUrl);
   const droppedCount = (a?.urls?.length ?? 0) - safeUrls.length;
   const firstSafe = safeUrls[0];

@@ -107,3 +107,93 @@ export async function quickResolve(text: string): Promise<{
     message: typeof parsed.message === "string" ? parsed.message : "처리했습니다.",
   };
 }
+
+export async function parseCalendarNl(
+  text: string,
+  nowIso?: string,
+): Promise<{
+  ok: boolean;
+  title: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  location: string | null;
+  notes: string | null;
+  message: string;
+}> {
+  const now = nowIso && !isNaN(new Date(nowIso).getTime()) ? new Date(nowIso) : new Date();
+  const nowKst = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(now);
+
+  const completion = await openai.chat.completions.create(
+    {
+    model: MODEL,
+    response_format: { type: "json_object" },
+    messages: [
+      {
+        role: "system",
+        content: `당신은 한국어 자연어 일정 등록 요청을 분석합니다. 현재 시각(Asia/Seoul): ${nowKst} (ISO: ${now.toISOString()}).
+입력에서 일정 제목, 시작 시각, 종료 시각(있으면), 장소(있으면)를 추출합니다.
+시각은 절대로 KST(+09:00) 기준 ISO 8601 문자열로 반환합니다 (예: 2026-05-12T10:20:00+09:00).
+"내일", "다음주 화요일" 같은 상대 표현은 위 현재 시각을 기준으로 계산합니다.
+시간이 명시되지 않으면 09:00 KST로 가정합니다.
+종료 시각이 명시되지 않으면 endAt은 null.
+
+반드시 JSON으로 응답:
+{
+  "ok": true|false,
+  "title": "한국어 제목",
+  "startAt": "ISO8601",
+  "endAt": null | "ISO8601",
+  "location": null | "장소",
+  "notes": null | "추가 메모",
+  "message": "한국어 안내문 (등록 확인 요청 형식)"
+}
+
+ok=false인 경우: 시간 정보를 도출할 수 없을 때. message에 무엇이 부족한지 한국어로 설명.
+
+예시:
+- "5월 12일 10시20분 병원 예약" -> ok:true, title:"병원 예약", startAt:"2026-05-12T10:20:00+09:00"
+- "내일 오후 3시 강남에서 미팅" -> ok:true, title:"미팅", startAt:"<내일>T15:00:00+09:00", location:"강남"
+- "회의 잡아줘" -> ok:false, message:"언제로 잡을까요? 날짜와 시간을 알려주세요."`,
+      },
+      { role: "user", content: text },
+    ],
+    },
+    { timeout: 15_000 },
+  );
+  const content = completion.choices[0]?.message?.content ?? "{}";
+  let parsed: any;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    parsed = {};
+  }
+
+  const ok = parsed.ok === true && typeof parsed.startAt === "string";
+  const startIso =
+    typeof parsed.startAt === "string" && !isNaN(new Date(parsed.startAt).getTime())
+      ? new Date(parsed.startAt).toISOString()
+      : null;
+  const endIso =
+    typeof parsed.endAt === "string" && !isNaN(new Date(parsed.endAt).getTime())
+      ? new Date(parsed.endAt).toISOString()
+      : null;
+
+  return {
+    ok: ok && !!startIso,
+    title: typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0, 200) : null,
+    startAt: startIso,
+    endAt: endIso,
+    location: typeof parsed.location === "string" ? parsed.location.slice(0, 200) : null,
+    notes: typeof parsed.notes === "string" ? parsed.notes.slice(0, 500) : null,
+    message: typeof parsed.message === "string" ? parsed.message : "일정을 분석했습니다.",
+  };
+}

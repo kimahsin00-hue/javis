@@ -1,12 +1,17 @@
 export async function streamChat(
   id: number,
   content: string,
-  onDelta: (text: string) => void
+  onDelta: (text: string) => void,
+  contextHints?: string,
 ): Promise<any> {
+  const body: { content: string; contextHints?: string } = { content };
+  if (contextHints && contextHints.trim()) {
+    body.contextHints = contextHints.trim().slice(0, 2000);
+  }
   const response = await fetch(`/api/conversations/${id}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

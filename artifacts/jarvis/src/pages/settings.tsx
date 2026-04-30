@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { PERSONAS } from "@/lib/personas";
+import { ContextPinsCard } from "@/components/context-pins-card";
 import {
   type AudioDevice,
   listAudioDevices,
@@ -432,6 +433,8 @@ export default function SettingsPage() {
             </label>
           </div>
         </div>
+
+        <ContextPinsCard />
       </div>
     </div>
   );

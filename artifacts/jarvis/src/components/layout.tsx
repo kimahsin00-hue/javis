@@ -1,8 +1,9 @@
 import { Link, useLocation } from "wouter";
 import {
   Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
-  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper, Bell,
+  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper, Bell, CalendarDays,
 } from "lucide-react";
+import { CheatsheetModal } from "./cheatsheet-modal";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
 import { CommandBar } from "./command-bar";
@@ -20,6 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [now, setNow] = useState<Date>(new Date());
   const [online, setOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const wakeWord = prefs?.wakeWord || "자비스";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -95,12 +97,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event("ptt-end"));
   }, []);
 
+  const handleShowHelp = useCallback(() => {
+    setHelpOpen(true);
+  }, []);
+
   useHotkeys({
     onFocusCommandBar: handleFocusCommandBar,
     onToggleMic: handleToggleMic,
     onNewSession: handleNewSession,
     onPttStart: handlePttStart,
     onPttEnd: handlePttEnd,
+    onShowHelp: handleShowHelp,
   });
 
   const kst = new Intl.DateTimeFormat("ko-KR", {
@@ -176,6 +183,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </NavGroup>
 
           <NavGroup label="WORKSPACE">
+            <NavItem href="/calendar" icon={<CalendarDays className="w-4 h-4" />} label="캘린더" sub="일정·예약" active={location.startsWith("/calendar")} />
             <NavItem href="/shortcuts" icon={<Zap className="w-4 h-4" />} label="단축어 매크로" sub="자동화" active={location.startsWith("/shortcuts")} />
             <NavItem href="/notes" icon={<StickyNote className="w-4 h-4" />} label="메모 템플릿" sub="스니펫" active={location.startsWith("/notes")} />
           </NavGroup>
@@ -214,6 +222,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex justify-between"><span>마이크</span><kbd className="text-primary/60">Ctrl+M</kbd></div>
             <div className="flex justify-between"><span>새 세션</span><kbd className="text-primary/60">Ctrl+N</kbd></div>
             <div className="flex justify-between"><span>PTT</span><kbd className="text-primary/60">Space</kbd></div>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="w-full flex justify-between hover:text-primary/80 transition-colors"
+            >
+              <span>전체 단축키</span><kbd className="text-primary/60">?</kbd>
+            </button>
           </div>
 
           <Link
@@ -255,6 +270,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CheatsheetModal open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }

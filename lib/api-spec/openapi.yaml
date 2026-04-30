@@ -26,6 +26,8 @@ tags:
     description: User preferences
   - name: news
     description: Curated security news feeds and recent CVEs
+  - name: events
+    description: Calendar events (manual + natural-language parsing)
 paths:
   /healthz:
     get:
@@ -398,6 +400,81 @@ paths:
           description: Deleted
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List calendar events (optional date range)
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+          description: ISO date-time lower bound (inclusive)
+        - in: query
+          name: to
+          schema:
+            type: string
+          description: ISO date-time upper bound (exclusive)
+      responses:
+        "200":
+          description: Event list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarEvent"
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Add a calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEvent"
+
+  /events/{id}:
+    delete:
+      operationId: deleteEvent
+      tags: [events]
+      summary: Delete a calendar event
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /events/parse-nl:
+    post:
+      operationId: parseEventNl
+      tags: [events]
+      summary: Parse a natural-language Korean phrase into a calendar event proposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParseEventBody"
+      responses:
+        "200":
+          description: Parsed event proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParsedEvent"
 
   /conversations/{id}/summarize:
     post:
@@ -1287,6 +1364,89 @@ components:
         summary:
           type: string
       required: [summary]
+
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        startAt:
+          type: string
+        endAt:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        source:
+          type: string
+        createdAt:
+          type: string
+      required: [id, title, startAt, source, createdAt]
+
+    CreateEventBody:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        startAt:
+          type: string
+          description: ISO date-time
+        endAt:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+      required: [title, startAt]
+
+    ParseEventBody:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+        nowIso:
+          type: string
+          nullable: true
+          description: Reference "now" in ISO format (defaults to server time)
+      required: [text]
+
+    ParsedEvent:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        title:
+          type: string
+          nullable: true
+        startAt:
+          type: string
+          nullable: true
+        endAt:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        message:
+          type: string
+      required: [ok, message]
 
     ReportResult:
       type: object

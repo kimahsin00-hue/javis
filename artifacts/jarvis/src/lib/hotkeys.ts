@@ -6,6 +6,7 @@ export interface HotkeysOptions {
   onNewSession?: () => void;
   onPttStart?: () => void;
   onPttEnd?: () => void;
+  onShowHelp?: () => void;
 }
 
 export function useHotkeys({
@@ -14,6 +15,7 @@ export function useHotkeys({
   onNewSession,
   onPttStart,
   onPttEnd,
+  onShowHelp,
 }: HotkeysOptions) {
   useEffect(() => {
     let pttActive = false;
@@ -45,6 +47,12 @@ export function useHotkeys({
         onNewSession?.();
         return;
       }
+      // ? (Shift+/) → show shortcut cheatsheet (only when not typing)
+      if ((e.key === "?" || (e.shiftKey && e.code === "Slash")) && !isTyping() && !ctrlOrMeta && !e.altKey) {
+        e.preventDefault();
+        onShowHelp?.();
+        return;
+      }
       // Space → PTT (only when not typing in input)
       if (e.code === "Space" && !isTyping() && !e.ctrlKey && !e.altKey && !e.metaKey) {
         if (!pttActive) {
@@ -68,5 +76,5 @@ export function useHotkeys({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [onFocusCommandBar, onToggleMic, onNewSession, onPttStart, onPttEnd]);
+  }, [onFocusCommandBar, onToggleMic, onNewSession, onPttStart, onPttEnd, onShowHelp]);
 }

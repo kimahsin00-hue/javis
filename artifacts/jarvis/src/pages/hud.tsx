@@ -7,7 +7,10 @@ import {
 } from "@workspace/api-client-react";
 import { buildTriggers, matchTrigger } from "@/lib/trigger-match";
 import { detectIntent, formatTimeNow, formatDateNow } from "@/lib/voice-intents";
+import { detectCalendarIntent } from "@/lib/calendar-intent";
+import { pinsAsContextLine } from "@/lib/context-pins";
 import { addNote as addStoredNote } from "@/lib/notes-store";
+import { getListEventsQueryKey } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
@@ -377,6 +380,57 @@ export default function HudPage() {
 
   const handleSend = async (text: string = input) => {
     if (!text.trim() || !activeId || isStreaming) return;
+
+    // Calendar intent: strong matches (캘린더/일정/스케줄) auto-register and skip chat.
+    const calIntent = detectCalendarIntent(text, prefs?.wakeWord);
+    if (calIntent.confidence === "strong") {
+      setInput("");
+      try {
+        const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+        const r = await fetch(`${base}/api/events/parse-nl`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: calIntent.cleanedText, nowIso: new Date().toISOString() }),
+        });
+        const j = await r.json().catch(() => ({} as any));
+        if (r.ok && j.ok && j.title && j.startAt) {
+          const cr = await fetch(`${base}/api/events`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: j.title,
+              startAt: j.startAt,
+              endAt: j.endAt ?? null,
+              location: j.location ?? null,
+              notes: j.notes ?? null,
+              source: "nl",
+            }),
+          });
+          if (cr.ok) {
+            await queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
+            const when = new Intl.DateTimeFormat("ko-KR", {
+              timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit",
+              hour: "2-digit", minute: "2-digit", hour12: false,
+            }).format(new Date(j.startAt));
+            toast({ title: "캘린더에 등록됨", description: `${j.title} — ${when}` });
+            return;
+          }
+        }
+        toast({
+          title: "일정 해석 실패",
+          description: "시간 정보가 부족합니다. /calendar에서 직접 등록해 주세요.",
+          variant: "destructive",
+        });
+      } catch (err: any) {
+        toast({
+          title: "캘린더 등록 오류",
+          description: err?.message ?? String(err),
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+
     setInput("");
     setIsStreaming(true);
     setStreamingDelta("");
@@ -391,9 +445,14 @@ export default function HudPage() {
     });
 
     try {
-      const finalMessage = await streamChat(activeId, text, (delta) => {
-        setStreamingDelta(prev => prev + delta);
-      });
+      const finalMessage = await streamChat(
+        activeId,
+        text,
+        (delta) => {
+          setStreamingDelta(prev => prev + delta);
+        },
+        pinsAsContextLine() || undefined,
+      );
       await queryClient.invalidateQueries({ queryKey: getGetConversationQueryKey(activeId) });
       if (prefs?.ttsEnabled && finalMessage?.content) {
         const blob = await fetchTtsBlob(finalMessage.content, persona.voice);

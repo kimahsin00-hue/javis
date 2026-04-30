@@ -14,6 +14,7 @@ import IocPage from "@/pages/ioc";
 import LabPage from "@/pages/lab";
 import NewsPage from "@/pages/news";
 import WatchlistPage from "@/pages/watchlist";
+import CalendarPage from "@/pages/calendar";
 import NotFound from "@/pages/not-found";
 import { useWatchlistPoller } from "@/lib/watchlist-poller";
 
@@ -40,6 +41,7 @@ function Router() {
         <Route path="/lab" component={LabPage} />
         <Route path="/news" component={NewsPage} />
         <Route path="/watchlist" component={WatchlistPage} />
+        <Route path="/calendar" component={CalendarPage} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>

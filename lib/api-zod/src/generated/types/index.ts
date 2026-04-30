@@ -7,10 +7,12 @@
  */
 
 export * from "./breachCheckResult";
+export * from "./calendarEvent";
 export * from "./checkBreachParams";
 export * from "./conversation";
 export * from "./conversationWithMessages";
 export * from "./createConversationBody";
+export * from "./createEventBody";
 export * from "./createIocBody";
 export * from "./createIocBodyType";
 export * from "./createMacroBody";
@@ -33,6 +35,7 @@ export * from "./iocEntry";
 export * from "./iocEntryType";
 export * from "./ipLookupBody";
 export * from "./ipLookupResult";
+export * from "./listEventsParams";
 export * from "./listNewsItemsParams";
 export * from "./listRecentCvesParams";
 export * from "./listRecentCvesSeverity";
@@ -44,6 +47,8 @@ export * from "./newsFeedCategory";
 export * from "./newsFeedLang";
 export * from "./newsItem";
 export * from "./notFoundResponse";
+export * from "./parsedEvent";
+export * from "./parseEventBody";
 export * from "./passwordCheckBody";
 export * from "./passwordCheckResult";
 export * from "./passwordGenerateBody";
