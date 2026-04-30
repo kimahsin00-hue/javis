@@ -19,7 +19,24 @@ import {
   supportsSinkId,
 } from "@/lib/audio-devices";
 import { fetchTtsBlob } from "@/lib/tts";
-import { Mic, Volume2, RefreshCcw, PlayCircle, ShieldCheck, ShieldAlert } from "lucide-react";
+import { playTtsBlob, stopTts } from "@/lib/tts-player";
+import {
+  pushSupported,
+  subscribeToPush,
+  unsubscribeFromPush,
+  isCurrentlySubscribed,
+  sendTestPush,
+} from "@/lib/push-client";
+import { Mic, Volume2, RefreshCcw, PlayCircle, ShieldCheck, ShieldAlert, BellRing, BellOff, Sparkles, Square } from "lucide-react";
+
+const VOICE_OPTIONS: { id: string; label: string; hint: string }[] = [
+  { id: "alloy",   label: "Alloy",   hint: "중립·차분" },
+  { id: "echo",    label: "Echo",    hint: "남성·또렷함" },
+  { id: "fable",   label: "Fable",   hint: "남성·서사적" },
+  { id: "onyx",    label: "Onyx",    hint: "남성·깊은 톤" },
+  { id: "nova",    label: "Nova",    hint: "여성·생기" },
+  { id: "shimmer", label: "Shimmer", hint: "여성·부드러움" },
+];
 
 export default function SettingsPage() {
   const { data: prefs, isLoading } = useGetPrefs();
@@ -93,6 +110,14 @@ export default function SettingsPage() {
     };
   }, [permission, prefs?.micDeviceId, prefs?.micGain]);
 
+  // ── Push state (must be declared before any early return to keep hook order stable) ──
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
+  const [pushAvailable] = useState(() => pushSupported());
+  useEffect(() => {
+    void isCurrentlySubscribed().then(setPushOn);
+  }, []);
+
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -135,18 +160,73 @@ export default function SettingsPage() {
   const handleTestSpeaker = async () => {
     try {
       const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
-      const blob = await fetchTtsBlob(`${persona.name} 음성 출력 테스트입니다. 정상적으로 들리시나요?`, persona.voice);
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      if (prefs?.speakerDeviceId) {
-        await setAudioOutput(audio, prefs.speakerDeviceId);
-      }
-      audio.onended = () => URL.revokeObjectURL(url);
-      await audio.play();
+      const voice = (prefs as any)?.voice || persona.voice;
+      const blob = await fetchTtsBlob(
+        `${persona.name} 음성 출력 테스트입니다. 정상적으로 들리시나요?`,
+        voice,
+      );
+      await playTtsBlob(blob, { speakerDeviceId: prefs?.speakerDeviceId ?? null });
     } catch (e: any) {
       toast({
         title: "스피커 테스트 실패",
         description: e?.message || "오디오 재생에 실패했습니다.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePreviewVoice = async (voiceId: string) => {
+    try {
+      const blob = await fetchTtsBlob(
+        "안녕하세요. 저는 해안 OS의 음성 어시스턴트입니다. 명령을 기다리겠습니다.",
+        voiceId,
+      );
+      await playTtsBlob(blob, { speakerDeviceId: prefs?.speakerDeviceId ?? null });
+    } catch (e: any) {
+      toast({
+        title: "미리듣기 실패",
+        description: e?.message || "오디오 재생 실패",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleTogglePush = async () => {
+    setPushBusy(true);
+    try {
+      if (pushOn) {
+        await unsubscribeFromPush();
+        setPushOn(false);
+        toast({ title: "푸시 알림 해제됨" });
+      } else {
+        const r = await subscribeToPush();
+        if (r.ok) {
+          setPushOn(true);
+          toast({ title: "푸시 알림 등록 완료", description: "이 디바이스로 알림이 전송됩니다." });
+        } else {
+          toast({
+            title: "푸시 등록 실패",
+            description: r.reason ?? "알 수 없는 오류",
+            variant: "destructive",
+          });
+        }
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handlePushTest = async () => {
+    try {
+      const r = await sendTestPush();
+      toast({
+        title: "테스트 알림 전송",
+        description: `전송 ${r.sent}개 / 실패 ${r.failed}개`,
+      });
+    } catch (e: any) {
+      toast({
+        title: "테스트 알림 실패",
+        description: e?.message || "서버 오류",
         variant: "destructive",
       });
     }
@@ -432,6 +512,104 @@ export default function SettingsPage() {
               </div>
             </label>
           </div>
+        </div>
+
+        {/* VOICE SELECT */}
+        <div className="space-y-4 bg-black/20 p-6 border border-border hud-border">
+          <div>
+            <h3 className="text-lg font-bold text-primary uppercase tracking-wider">
+              음성 선택 / Voice
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              페르소나 기본 음성을 덮어씁니다. 미리듣기로 확인하세요. 새 음성은 즉시 다음 응답부터 적용됩니다.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {VOICE_OPTIONS.map((v) => {
+              const personaKey = (prefs?.persona ?? "jarvis") as keyof typeof PERSONAS;
+              const personaVoice = PERSONAS[personaKey]?.voice;
+              const active = ((prefs as any)?.voice ?? personaVoice) === v.id;
+              return (
+                <div
+                  key={v.id}
+                  className={`p-3 border ${
+                    active
+                      ? "border-primary bg-primary/10 hud-glow"
+                      : "border-border hover:border-primary/50"
+                  } transition-colors`}
+                >
+                  <button
+                    onClick={() => handleSave({ voice: v.id } as any)}
+                    className="w-full text-left"
+                  >
+                    <div className="text-sm font-bold uppercase tracking-wider text-foreground">
+                      {v.label}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">{v.hint}</div>
+                  </button>
+                  <button
+                    onClick={() => void handlePreviewVoice(v.id)}
+                    className="mt-2 w-full inline-flex items-center justify-center gap-1 text-[11px] px-2 py-1 border border-border hover:border-primary text-muted-foreground hover:text-primary"
+                  >
+                    <Sparkles className="w-3 h-3" /> 미리듣기
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <button
+            onClick={() => stopTts()}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs uppercase tracking-wider border border-rose-500/40 text-rose-300 hover:bg-rose-500/10"
+          >
+            <Square className="w-3 h-3" /> 재생 즉시 중단
+          </button>
+        </div>
+
+        {/* PUSH NOTIFICATIONS */}
+        <div className="space-y-4 bg-black/20 p-6 border border-border hud-border">
+          <div>
+            <h3 className="text-lg font-bold text-primary uppercase tracking-wider">
+              푸시 알림 / Web Push
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              브라우저가 닫혀 있어도 워치리스트 매칭, 일정 등 중요 이벤트를 디바이스로 직접 받습니다.
+              여러 디바이스를 동시에 등록할 수 있습니다.
+            </p>
+          </div>
+
+          {!pushAvailable ? (
+            <div className="text-xs text-amber-400/80 p-3 border border-amber-500/40 bg-amber-500/5">
+              이 브라우저는 웹 푸시를 지원하지 않습니다. (iOS Safari는 PWA로 홈화면 추가 후 사용 가능)
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={handleTogglePush}
+                disabled={pushBusy}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-sm border transition-colors disabled:opacity-50 ${
+                  pushOn
+                    ? "border-rose-500/50 text-rose-300 hover:bg-rose-500/10"
+                    : "border-primary/50 text-primary hover:bg-primary/10"
+                }`}
+              >
+                {pushOn ? <BellOff className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
+                {pushOn ? "이 디바이스 해제" : "이 디바이스 등록"}
+              </button>
+              <button
+                onClick={handlePushTest}
+                disabled={pushBusy}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-amber-500/50 text-amber-300 hover:bg-amber-500/10 disabled:opacity-50"
+              >
+                <Sparkles className="w-4 h-4" /> 테스트 알림 보내기
+              </button>
+              <span className="text-[11px] text-muted-foreground">
+                상태:{" "}
+                <span className={pushOn ? "text-emerald-400" : "text-muted-foreground"}>
+                  {pushOn ? "등록됨" : "미등록"}
+                </span>
+              </span>
+            </div>
+          )}
         </div>
 
         <ContextPinsCard />

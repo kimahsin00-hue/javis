@@ -574,6 +574,103 @@ export interface RecentCveEntry {
   url: string;
 }
 
+export interface VapidPublicKey {
+  publicKey: string;
+}
+
+export interface PushSubscribeBody {
+  /**
+   * @minLength 1
+   * @maxLength 1024
+   */
+  endpoint: string;
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  p256dh: string;
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  auth: string;
+  /** @maxLength 256 */
+  ua?: string | null;
+}
+
+export interface PushUnsubscribeBody {
+  /**
+   * @minLength 1
+   * @maxLength 1024
+   */
+  endpoint: string;
+}
+
+export interface PushSubscriptionInfo {
+  id: number;
+  endpoint: string;
+  ua?: string | null;
+  createdAt: string;
+}
+
+export interface PushTestBody {
+  /** @maxLength 100 */
+  title?: string;
+  /** @maxLength 280 */
+  body?: string;
+  /** @maxLength 256 */
+  url?: string;
+}
+
+export interface PushFanoutResult {
+  sent: number;
+  failed: number;
+  removed: number;
+}
+
+export interface ContextPin {
+  id: number;
+  text: string;
+  createdAt: string;
+}
+
+export interface ContextPinCreateBody {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  text: string;
+}
+
+export interface PaletteHistoryEntry {
+  id: number;
+  command: string;
+  count: number;
+  lastUsedAt: string;
+}
+
+export interface PaletteHistoryPushBody {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  command: string;
+}
+
+export interface WatchlistKeyword {
+  id: number;
+  keyword: string;
+  createdAt: string;
+}
+
+export interface WatchlistAddBody {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  keyword: string;
+}
+
 /**
  * Not found
  */

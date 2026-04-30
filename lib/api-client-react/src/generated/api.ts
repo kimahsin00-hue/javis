@@ -20,6 +20,8 @@ import type {
   BreachCheckResult,
   CalendarEvent,
   CheckBreachParams,
+  ContextPin,
+  ContextPinCreateBody,
   Conversation,
   ConversationWithMessages,
   CreateConversationBody,
@@ -45,6 +47,8 @@ import type {
   NewsFeed,
   NewsItem,
   NotFoundResponse,
+  PaletteHistoryEntry,
+  PaletteHistoryPushBody,
   ParseEventBody,
   ParsedEvent,
   PasswordCheckBody,
@@ -53,6 +57,11 @@ import type {
   PasswordGenerateResult,
   PhishingAnalyzeBody,
   PhishingAnalyzeResult,
+  PushFanoutResult,
+  PushSubscribeBody,
+  PushSubscriptionInfo,
+  PushTestBody,
+  PushUnsubscribeBody,
   QuickResolveBody,
   QuickResolveResult,
   RecentCveEntry,
@@ -68,6 +77,9 @@ import type {
   UrlScanBody,
   UrlScanResult,
   UserPrefs,
+  VapidPublicKey,
+  WatchlistAddBody,
+  WatchlistKeyword,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -3361,3 +3373,1068 @@ export function useListRecentCves<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Returns the VAPID application server public key (URL-safe base64)
+ */
+export const getGetVapidPublicKeyUrl = () => {
+  return `/api/push/vapid-public-key`;
+};
+
+export const getVapidPublicKey = async (
+  options?: RequestInit,
+): Promise<VapidPublicKey> => {
+  return customFetch<VapidPublicKey>(getGetVapidPublicKeyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetVapidPublicKeyQueryKey = () => {
+  return [`/api/push/vapid-public-key`] as const;
+};
+
+export const getGetVapidPublicKeyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getVapidPublicKey>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getVapidPublicKey>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetVapidPublicKeyQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getVapidPublicKey>>
+  > = ({ signal }) => getVapidPublicKey({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getVapidPublicKey>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetVapidPublicKeyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getVapidPublicKey>>
+>;
+export type GetVapidPublicKeyQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Returns the VAPID application server public key (URL-safe base64)
+ */
+
+export function useGetVapidPublicKey<
+  TData = Awaited<ReturnType<typeof getVapidPublicKey>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getVapidPublicKey>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetVapidPublicKeyQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Register a browser push subscription
+ */
+export const getSubscribePushUrl = () => {
+  return `/api/push/subscribe`;
+};
+
+export const subscribePush = async (
+  pushSubscribeBody: PushSubscribeBody,
+  options?: RequestInit,
+): Promise<PushSubscriptionInfo> => {
+  return customFetch<PushSubscriptionInfo>(getSubscribePushUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pushSubscribeBody),
+  });
+};
+
+export const getSubscribePushMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof subscribePush>>,
+    TError,
+    { data: BodyType<PushSubscribeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof subscribePush>>,
+  TError,
+  { data: BodyType<PushSubscribeBody> },
+  TContext
+> => {
+  const mutationKey = ["subscribePush"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof subscribePush>>,
+    { data: BodyType<PushSubscribeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return subscribePush(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubscribePushMutationResult = NonNullable<
+  Awaited<ReturnType<typeof subscribePush>>
+>;
+export type SubscribePushMutationBody = BodyType<PushSubscribeBody>;
+export type SubscribePushMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Register a browser push subscription
+ */
+export const useSubscribePush = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof subscribePush>>,
+    TError,
+    { data: BodyType<PushSubscribeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof subscribePush>>,
+  TError,
+  { data: BodyType<PushSubscribeBody> },
+  TContext
+> => {
+  return useMutation(getSubscribePushMutationOptions(options));
+};
+
+/**
+ * @summary Remove a push subscription by endpoint
+ */
+export const getUnsubscribePushUrl = () => {
+  return `/api/push/unsubscribe`;
+};
+
+export const unsubscribePush = async (
+  pushUnsubscribeBody: PushUnsubscribeBody,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getUnsubscribePushUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pushUnsubscribeBody),
+  });
+};
+
+export const getUnsubscribePushMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unsubscribePush>>,
+    TError,
+    { data: BodyType<PushUnsubscribeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unsubscribePush>>,
+  TError,
+  { data: BodyType<PushUnsubscribeBody> },
+  TContext
+> => {
+  const mutationKey = ["unsubscribePush"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unsubscribePush>>,
+    { data: BodyType<PushUnsubscribeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return unsubscribePush(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnsubscribePushMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unsubscribePush>>
+>;
+export type UnsubscribePushMutationBody = BodyType<PushUnsubscribeBody>;
+export type UnsubscribePushMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a push subscription by endpoint
+ */
+export const useUnsubscribePush = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unsubscribePush>>,
+    TError,
+    { data: BodyType<PushUnsubscribeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof unsubscribePush>>,
+  TError,
+  { data: BodyType<PushUnsubscribeBody> },
+  TContext
+> => {
+  return useMutation(getUnsubscribePushMutationOptions(options));
+};
+
+/**
+ * @summary Send a test push to all subscribed devices
+ */
+export const getTestPushUrl = () => {
+  return `/api/push/test`;
+};
+
+export const testPush = async (
+  pushTestBody?: PushTestBody,
+  options?: RequestInit,
+): Promise<PushFanoutResult> => {
+  return customFetch<PushFanoutResult>(getTestPushUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pushTestBody),
+  });
+};
+
+export const getTestPushMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof testPush>>,
+    TError,
+    { data: BodyType<PushTestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof testPush>>,
+  TError,
+  { data: BodyType<PushTestBody> },
+  TContext
+> => {
+  const mutationKey = ["testPush"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof testPush>>,
+    { data: BodyType<PushTestBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return testPush(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TestPushMutationResult = NonNullable<
+  Awaited<ReturnType<typeof testPush>>
+>;
+export type TestPushMutationBody = BodyType<PushTestBody>;
+export type TestPushMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send a test push to all subscribed devices
+ */
+export const useTestPush = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof testPush>>,
+    TError,
+    { data: BodyType<PushTestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof testPush>>,
+  TError,
+  { data: BodyType<PushTestBody> },
+  TContext
+> => {
+  return useMutation(getTestPushMutationOptions(options));
+};
+
+/**
+ * @summary List context pins (newest first)
+ */
+export const getListContextPinsUrl = () => {
+  return `/api/sync/context-pins`;
+};
+
+export const listContextPins = async (
+  options?: RequestInit,
+): Promise<ContextPin[]> => {
+  return customFetch<ContextPin[]>(getListContextPinsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListContextPinsQueryKey = () => {
+  return [`/api/sync/context-pins`] as const;
+};
+
+export const getListContextPinsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listContextPins>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listContextPins>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListContextPinsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listContextPins>>> = ({
+    signal,
+  }) => listContextPins({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listContextPins>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListContextPinsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listContextPins>>
+>;
+export type ListContextPinsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List context pins (newest first)
+ */
+
+export function useListContextPins<
+  TData = Awaited<ReturnType<typeof listContextPins>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listContextPins>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListContextPinsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a context pin
+ */
+export const getCreateContextPinUrl = () => {
+  return `/api/sync/context-pins`;
+};
+
+export const createContextPin = async (
+  contextPinCreateBody: ContextPinCreateBody,
+  options?: RequestInit,
+): Promise<ContextPin> => {
+  return customFetch<ContextPin>(getCreateContextPinUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(contextPinCreateBody),
+  });
+};
+
+export const getCreateContextPinMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createContextPin>>,
+    TError,
+    { data: BodyType<ContextPinCreateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createContextPin>>,
+  TError,
+  { data: BodyType<ContextPinCreateBody> },
+  TContext
+> => {
+  const mutationKey = ["createContextPin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createContextPin>>,
+    { data: BodyType<ContextPinCreateBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createContextPin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateContextPinMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createContextPin>>
+>;
+export type CreateContextPinMutationBody = BodyType<ContextPinCreateBody>;
+export type CreateContextPinMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a context pin
+ */
+export const useCreateContextPin = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createContextPin>>,
+    TError,
+    { data: BodyType<ContextPinCreateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createContextPin>>,
+  TError,
+  { data: BodyType<ContextPinCreateBody> },
+  TContext
+> => {
+  return useMutation(getCreateContextPinMutationOptions(options));
+};
+
+/**
+ * @summary Delete a context pin
+ */
+export const getDeleteContextPinUrl = (id: number) => {
+  return `/api/sync/context-pins/${id}`;
+};
+
+export const deleteContextPin = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteContextPinUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteContextPinMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteContextPin>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteContextPin>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteContextPin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteContextPin>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteContextPin(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteContextPinMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteContextPin>>
+>;
+
+export type DeleteContextPinMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a context pin
+ */
+export const useDeleteContextPin = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteContextPin>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteContextPin>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteContextPinMutationOptions(options));
+};
+
+/**
+ * @summary List recent palette commands (most recent first, max 8)
+ */
+export const getListPaletteHistoryUrl = () => {
+  return `/api/sync/palette-history`;
+};
+
+export const listPaletteHistory = async (
+  options?: RequestInit,
+): Promise<PaletteHistoryEntry[]> => {
+  return customFetch<PaletteHistoryEntry[]>(getListPaletteHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPaletteHistoryQueryKey = () => {
+  return [`/api/sync/palette-history`] as const;
+};
+
+export const getListPaletteHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPaletteHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPaletteHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPaletteHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPaletteHistory>>
+  > = ({ signal }) => listPaletteHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPaletteHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPaletteHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPaletteHistory>>
+>;
+export type ListPaletteHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List recent palette commands (most recent first, max 8)
+ */
+
+export function useListPaletteHistory<
+  TData = Awaited<ReturnType<typeof listPaletteHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPaletteHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPaletteHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Push a palette command (de-dupes + bumps)
+ */
+export const getPushPaletteHistoryUrl = () => {
+  return `/api/sync/palette-history`;
+};
+
+export const pushPaletteHistory = async (
+  paletteHistoryPushBody: PaletteHistoryPushBody,
+  options?: RequestInit,
+): Promise<PaletteHistoryEntry[]> => {
+  return customFetch<PaletteHistoryEntry[]>(getPushPaletteHistoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(paletteHistoryPushBody),
+  });
+};
+
+export const getPushPaletteHistoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof pushPaletteHistory>>,
+    TError,
+    { data: BodyType<PaletteHistoryPushBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof pushPaletteHistory>>,
+  TError,
+  { data: BodyType<PaletteHistoryPushBody> },
+  TContext
+> => {
+  const mutationKey = ["pushPaletteHistory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof pushPaletteHistory>>,
+    { data: BodyType<PaletteHistoryPushBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return pushPaletteHistory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PushPaletteHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof pushPaletteHistory>>
+>;
+export type PushPaletteHistoryMutationBody = BodyType<PaletteHistoryPushBody>;
+export type PushPaletteHistoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Push a palette command (de-dupes + bumps)
+ */
+export const usePushPaletteHistory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof pushPaletteHistory>>,
+    TError,
+    { data: BodyType<PaletteHistoryPushBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof pushPaletteHistory>>,
+  TError,
+  { data: BodyType<PaletteHistoryPushBody> },
+  TContext
+> => {
+  return useMutation(getPushPaletteHistoryMutationOptions(options));
+};
+
+/**
+ * @summary Clear palette command history
+ */
+export const getClearPaletteHistoryUrl = () => {
+  return `/api/sync/palette-history`;
+};
+
+export const clearPaletteHistory = async (
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getClearPaletteHistoryUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getClearPaletteHistoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearPaletteHistory>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearPaletteHistory>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["clearPaletteHistory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearPaletteHistory>>,
+    void
+  > = () => {
+    return clearPaletteHistory(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearPaletteHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearPaletteHistory>>
+>;
+
+export type ClearPaletteHistoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Clear palette command history
+ */
+export const useClearPaletteHistory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearPaletteHistory>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof clearPaletteHistory>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getClearPaletteHistoryMutationOptions(options));
+};
+
+/**
+ * @summary List watchlist keywords
+ */
+export const getListWatchlistUrl = () => {
+  return `/api/sync/watchlist`;
+};
+
+export const listWatchlist = async (
+  options?: RequestInit,
+): Promise<WatchlistKeyword[]> => {
+  return customFetch<WatchlistKeyword[]>(getListWatchlistUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListWatchlistQueryKey = () => {
+  return [`/api/sync/watchlist`] as const;
+};
+
+export const getListWatchlistQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWatchlist>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWatchlist>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListWatchlistQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listWatchlist>>> = ({
+    signal,
+  }) => listWatchlist({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listWatchlist>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListWatchlistQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWatchlist>>
+>;
+export type ListWatchlistQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List watchlist keywords
+ */
+
+export function useListWatchlist<
+  TData = Awaited<ReturnType<typeof listWatchlist>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWatchlist>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListWatchlistQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a watchlist keyword
+ */
+export const getAddWatchlistKeywordUrl = () => {
+  return `/api/sync/watchlist`;
+};
+
+export const addWatchlistKeyword = async (
+  watchlistAddBody: WatchlistAddBody,
+  options?: RequestInit,
+): Promise<WatchlistKeyword> => {
+  return customFetch<WatchlistKeyword>(getAddWatchlistKeywordUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(watchlistAddBody),
+  });
+};
+
+export const getAddWatchlistKeywordMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addWatchlistKeyword>>,
+    TError,
+    { data: BodyType<WatchlistAddBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addWatchlistKeyword>>,
+  TError,
+  { data: BodyType<WatchlistAddBody> },
+  TContext
+> => {
+  const mutationKey = ["addWatchlistKeyword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addWatchlistKeyword>>,
+    { data: BodyType<WatchlistAddBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return addWatchlistKeyword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddWatchlistKeywordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addWatchlistKeyword>>
+>;
+export type AddWatchlistKeywordMutationBody = BodyType<WatchlistAddBody>;
+export type AddWatchlistKeywordMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a watchlist keyword
+ */
+export const useAddWatchlistKeyword = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addWatchlistKeyword>>,
+    TError,
+    { data: BodyType<WatchlistAddBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addWatchlistKeyword>>,
+  TError,
+  { data: BodyType<WatchlistAddBody> },
+  TContext
+> => {
+  return useMutation(getAddWatchlistKeywordMutationOptions(options));
+};
+
+/**
+ * @summary Remove a watchlist keyword
+ */
+export const getRemoveWatchlistKeywordUrl = (id: number) => {
+  return `/api/sync/watchlist/${id}`;
+};
+
+export const removeWatchlistKeyword = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRemoveWatchlistKeywordUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveWatchlistKeywordMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeWatchlistKeyword>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeWatchlistKeyword>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["removeWatchlistKeyword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeWatchlistKeyword>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return removeWatchlistKeyword(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveWatchlistKeywordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeWatchlistKeyword>>
+>;
+
+export type RemoveWatchlistKeywordMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a watchlist keyword
+ */
+export const useRemoveWatchlistKeyword = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeWatchlistKeyword>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeWatchlistKeyword>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getRemoveWatchlistKeywordMutationOptions(options));
+};

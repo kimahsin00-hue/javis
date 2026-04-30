@@ -15,6 +15,7 @@ import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamChat } from "@/lib/chat-stream";
 import { fetchTtsBlob } from "@/lib/tts";
+import { playTtsBlob, stopTts } from "@/lib/tts-player";
 import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { Dashboard } from "@/components/dashboard";
@@ -207,14 +208,8 @@ export default function HudPage() {
             toast({ title: text });
             return;
           }
-          const blob = await fetchTtsBlob(text, persona.voice);
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          const cleanup = () => URL.revokeObjectURL(url);
-          audio.onended = cleanup;
-          audio.onerror = cleanup;
-          if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
-          audio.play().catch(cleanup);
+          const blob = await fetchTtsBlob(text, (prefs as any)?.voice || persona.voice);
+          await playTtsBlob(blob, { speakerDeviceId: prefs.speakerDeviceId ?? null });
         } catch {}
       };
 
@@ -237,12 +232,9 @@ export default function HudPage() {
                 matched.type === "macro"
                   ? `${matched.label} 매크로를 실행합니다.`
                   : `${matched.label}을 엽니다.`,
-                persona.voice,
+                (prefs as any)?.voice || persona.voice,
               );
-              const url = URL.createObjectURL(blob);
-              const audio = new Audio(url);
-              if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
-              audio.play().catch(() => {});
+              await playTtsBlob(blob, { speakerDeviceId: prefs.speakerDeviceId ?? null });
             }
           } catch {}
           return;
@@ -307,11 +299,8 @@ export default function HudPage() {
         // Wake word + command in one breath -> acknowledge briefly + send to AI
         try {
           if (prefs?.ttsEnabled) {
-            const blob = await fetchTtsBlob("네", persona.voice);
-            const url = URL.createObjectURL(blob);
-            const audio = new Audio(url);
-            if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
-            audio.play().catch(() => {});
+            const blob = await fetchTtsBlob("네", (prefs as any)?.voice || persona.voice);
+            await playTtsBlob(blob, { speakerDeviceId: prefs.speakerDeviceId ?? null });
           }
         } catch {}
         handleSend(cmd);
@@ -319,15 +308,8 @@ export default function HudPage() {
         // Wake word only -> say "네?" then auto-start mic for follow-up
         try {
           if (prefs?.ttsEnabled) {
-            const blob = await fetchTtsBlob("네, 말씀하세요.", persona.voice);
-            const url = URL.createObjectURL(blob);
-            const audio = new Audio(url);
-            if (prefs.speakerDeviceId) await setAudioOutput(audio, prefs.speakerDeviceId);
-            await new Promise<void>((res) => {
-              audio.onended = () => res();
-              audio.onerror = () => res();
-              audio.play().catch(() => res());
-            });
+            const blob = await fetchTtsBlob("네, 말씀하세요.", (prefs as any)?.voice || persona.voice);
+            await playTtsBlob(blob, { speakerDeviceId: prefs.speakerDeviceId ?? null });
           } else {
             toast({ title: "네, 말씀하세요." });
           }
@@ -455,13 +437,8 @@ export default function HudPage() {
       );
       await queryClient.invalidateQueries({ queryKey: getGetConversationQueryKey(activeId) });
       if (prefs?.ttsEnabled && finalMessage?.content) {
-        const blob = await fetchTtsBlob(finalMessage.content, persona.voice);
-        const url = URL.createObjectURL(blob);
-        if (audioRef.current) {
-          audioRef.current.src = url;
-          if (prefs.speakerDeviceId) await setAudioOutput(audioRef.current, prefs.speakerDeviceId);
-          audioRef.current.play();
-        }
+        const blob = await fetchTtsBlob(finalMessage.content, (prefs as any)?.voice || persona.voice);
+        await playTtsBlob(blob, { speakerDeviceId: prefs.speakerDeviceId ?? null });
       }
     } catch (e) {
       console.error(e);

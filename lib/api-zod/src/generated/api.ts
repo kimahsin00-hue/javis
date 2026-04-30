@@ -643,3 +643,144 @@ export const ListRecentCvesResponseItem = zod.object({
   url: zod.string(),
 });
 export const ListRecentCvesResponse = zod.array(ListRecentCvesResponseItem);
+
+/**
+ * @summary Returns the VAPID application server public key (URL-safe base64)
+ */
+export const GetVapidPublicKeyResponse = zod.object({
+  publicKey: zod.string(),
+});
+
+/**
+ * @summary Register a browser push subscription
+ */
+export const subscribePushBodyEndpointMax = 1024;
+
+export const subscribePushBodyP256dhMax = 256;
+
+export const subscribePushBodyAuthMax = 128;
+
+export const subscribePushBodyUaMax = 256;
+
+export const SubscribePushBody = zod.object({
+  endpoint: zod.string().min(1).max(subscribePushBodyEndpointMax),
+  p256dh: zod.string().min(1).max(subscribePushBodyP256dhMax),
+  auth: zod.string().min(1).max(subscribePushBodyAuthMax),
+  ua: zod.string().max(subscribePushBodyUaMax).nullish(),
+});
+
+/**
+ * @summary Remove a push subscription by endpoint
+ */
+export const unsubscribePushBodyEndpointMax = 1024;
+
+export const UnsubscribePushBody = zod.object({
+  endpoint: zod.string().min(1).max(unsubscribePushBodyEndpointMax),
+});
+
+/**
+ * @summary Send a test push to all subscribed devices
+ */
+export const testPushBodyTitleMax = 100;
+
+export const testPushBodyBodyMax = 280;
+
+export const testPushBodyUrlMax = 256;
+
+export const TestPushBody = zod.object({
+  title: zod.string().max(testPushBodyTitleMax).optional(),
+  body: zod.string().max(testPushBodyBodyMax).optional(),
+  url: zod.string().max(testPushBodyUrlMax).optional(),
+});
+
+export const TestPushResponse = zod.object({
+  sent: zod.number(),
+  failed: zod.number(),
+  removed: zod.number(),
+});
+
+/**
+ * @summary List context pins (newest first)
+ */
+export const ListContextPinsResponseItem = zod.object({
+  id: zod.number(),
+  text: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListContextPinsResponse = zod.array(ListContextPinsResponseItem);
+
+/**
+ * @summary Create a context pin
+ */
+export const createContextPinBodyTextMax = 256;
+
+export const CreateContextPinBody = zod.object({
+  text: zod.string().min(1).max(createContextPinBodyTextMax),
+});
+
+/**
+ * @summary Delete a context pin
+ */
+
+export const DeleteContextPinParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+/**
+ * @summary List recent palette commands (most recent first, max 8)
+ */
+export const ListPaletteHistoryResponseItem = zod.object({
+  id: zod.number(),
+  command: zod.string(),
+  count: zod.number(),
+  lastUsedAt: zod.coerce.date(),
+});
+export const ListPaletteHistoryResponse = zod.array(
+  ListPaletteHistoryResponseItem,
+);
+
+/**
+ * @summary Push a palette command (de-dupes + bumps)
+ */
+export const pushPaletteHistoryBodyCommandMax = 200;
+
+export const PushPaletteHistoryBody = zod.object({
+  command: zod.string().min(1).max(pushPaletteHistoryBodyCommandMax),
+});
+
+export const PushPaletteHistoryResponseItem = zod.object({
+  id: zod.number(),
+  command: zod.string(),
+  count: zod.number(),
+  lastUsedAt: zod.coerce.date(),
+});
+export const PushPaletteHistoryResponse = zod.array(
+  PushPaletteHistoryResponseItem,
+);
+
+/**
+ * @summary List watchlist keywords
+ */
+export const ListWatchlistResponseItem = zod.object({
+  id: zod.number(),
+  keyword: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListWatchlistResponse = zod.array(ListWatchlistResponseItem);
+
+/**
+ * @summary Add a watchlist keyword
+ */
+export const addWatchlistKeywordBodyKeywordMax = 64;
+
+export const AddWatchlistKeywordBody = zod.object({
+  keyword: zod.string().min(1).max(addWatchlistKeywordBodyKeywordMax),
+});
+
+/**
+ * @summary Remove a watchlist keyword
+ */
+
+export const RemoveWatchlistKeywordParams = zod.object({
+  id: zod.coerce.number().min(1),
+});

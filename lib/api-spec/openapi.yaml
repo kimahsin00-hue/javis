@@ -28,6 +28,10 @@ tags:
     description: Curated security news feeds and recent CVEs
   - name: events
     description: Calendar events (manual + natural-language parsing)
+  - name: push
+    description: Web Push (VAPID) subscriptions and test fanout
+  - name: sync
+    description: Multi-device synced state (context pins, palette history, watchlist)
 paths:
   /healthz:
     get:
@@ -710,6 +714,199 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/RecentCveEntry"
+
+  /push/vapid-public-key:
+    get:
+      operationId: getVapidPublicKey
+      tags: [push]
+      summary: Returns the VAPID application server public key (URL-safe base64)
+      responses:
+        "200":
+          description: Public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VapidPublicKey"
+
+  /push/subscribe:
+    post:
+      operationId: subscribePush
+      tags: [push]
+      summary: Register a browser push subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscribeBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscriptionInfo"
+
+  /push/unsubscribe:
+    post:
+      operationId: unsubscribePush
+      tags: [push]
+      summary: Remove a push subscription by endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushUnsubscribeBody"
+      responses:
+        "204":
+          description: Removed
+
+  /push/test:
+    post:
+      operationId: testPush
+      tags: [push]
+      summary: Send a test push to all subscribed devices
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushTestBody"
+      responses:
+        "200":
+          description: Fanout result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushFanoutResult"
+
+  /sync/context-pins:
+    get:
+      operationId: listContextPins
+      tags: [sync]
+      summary: List context pins (newest first)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContextPin"
+    post:
+      operationId: createContextPin
+      tags: [sync]
+      summary: Create a context pin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContextPinCreateBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextPin"
+
+  /sync/context-pins/{id}:
+    delete:
+      operationId: deleteContextPin
+      tags: [sync]
+      summary: Delete a context pin
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Removed
+
+  /sync/palette-history:
+    get:
+      operationId: listPaletteHistory
+      tags: [sync]
+      summary: List recent palette commands (most recent first, max 8)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaletteHistoryEntry"
+    post:
+      operationId: pushPaletteHistory
+      tags: [sync]
+      summary: Push a palette command (de-dupes + bumps)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaletteHistoryPushBody"
+      responses:
+        "200":
+          description: Updated history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaletteHistoryEntry"
+    delete:
+      operationId: clearPaletteHistory
+      tags: [sync]
+      summary: Clear palette command history
+      responses:
+        "204":
+          description: Cleared
+
+  /sync/watchlist:
+    get:
+      operationId: listWatchlist
+      tags: [sync]
+      summary: List watchlist keywords
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistKeyword"
+    post:
+      operationId: addWatchlistKeyword
+      tags: [sync]
+      summary: Add a watchlist keyword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchlistAddBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistKeyword"
+
+  /sync/watchlist/{id}:
+    delete:
+      operationId: removeWatchlistKeyword
+      tags: [sync]
+      summary: Remove a watchlist keyword
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Removed
 
 components:
   parameters:
@@ -1519,3 +1716,144 @@ components:
         url:
           type: string
       required: [id, publishedDate, lastModified, description, severity, references, url]
+
+    VapidPublicKey:
+      type: object
+      properties:
+        publicKey:
+          type: string
+      required: [publicKey]
+
+    PushSubscribeBody:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 256
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 128
+        ua:
+          type: string
+          maxLength: 256
+          nullable: true
+      required: [endpoint, p256dh, auth]
+
+    PushUnsubscribeBody:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required: [endpoint]
+
+    PushSubscriptionInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+        endpoint:
+          type: string
+        ua:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, endpoint, createdAt]
+
+    PushTestBody:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        body:
+          type: string
+          maxLength: 280
+        url:
+          type: string
+          maxLength: 256
+
+    PushFanoutResult:
+      type: object
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        removed:
+          type: integer
+      required: [sent, failed, removed]
+
+    ContextPin:
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, text, createdAt]
+
+    ContextPinCreateBody:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required: [text]
+
+    PaletteHistoryEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        command:
+          type: string
+        count:
+          type: integer
+        lastUsedAt:
+          type: string
+          format: date-time
+      required: [id, command, count, lastUsedAt]
+
+    PaletteHistoryPushBody:
+      type: object
+      properties:
+        command:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required: [command]
+
+    WatchlistKeyword:
+      type: object
+      properties:
+        id:
+          type: integer
+        keyword:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, keyword, createdAt]
+
+    WatchlistAddBody:
+      type: object
+      properties:
+        keyword:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required: [keyword]

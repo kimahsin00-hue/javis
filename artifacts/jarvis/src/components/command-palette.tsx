@@ -13,7 +13,7 @@ import {
   useListIocs, useListShortcuts, useListMacros, useListEvents,
 } from "@workspace/api-client-react";
 import { loadNotes, type Note } from "@/lib/notes-store";
-import { loadHistory, pushHistory, clearHistory } from "@/lib/palette-history";
+import { loadHistory, loadHistoryCached, pushHistory, clearHistory } from "@/lib/palette-history";
 
 interface PageEntry {
   path: string;
@@ -92,8 +92,10 @@ export function CommandPalette({
       setAiError(null);
       setResolving(false);
     } else {
-      setHistory(loadHistory());
+      // Render cached immediately, then refresh from server.
+      setHistory(loadHistoryCached());
       setNotes(loadNotes());
+      void loadHistory().then(setHistory).catch(() => {});
     }
   }, [open]);
 
@@ -122,8 +124,8 @@ export function CommandPalette({
         setAiError(j.error ?? "명령 해석 실패");
       } else {
         setAiResult(j);
-        pushHistory(text);
-        setHistory(loadHistory());
+        const next = await pushHistory(text);
+        setHistory(next);
       }
     } catch (e: any) {
       setAiError(e?.message ?? "네트워크 오류");
@@ -233,7 +235,7 @@ export function CommandPalette({
                 <CommandItem
                   value="__hist_clear__"
                   onSelect={() => {
-                    clearHistory();
+                    void clearHistory();
                     setHistory([]);
                   }}
                   className="text-[10px] text-muted-foreground/70"

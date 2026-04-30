@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "python-3.11"]
 
 [deployment]
 router = "application"
@@ -30,3 +30,10 @@ externalPort = 80
 [[ports]]
 localPort = 21662
 externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+VAPID_PUBLIC_KEY = "BBOCgDKHo8lZXGGPsbTHR3GuvRikOfACQr1lRdnVXP7yI237m_oeceaQDS1aXFEtibYFrSi2HYlpLdCF5a-O80E"
+VAPID_PRIVATE_KEY = "Ebk_HyHD1WNpSlS__6nLEulGeWdCQ70Rjhh7LoxOqmw"
+VAPID_SUBJECT = "mailto:operator@haean.nis.local"

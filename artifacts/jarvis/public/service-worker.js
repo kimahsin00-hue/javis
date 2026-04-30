@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zeze1-cache-v5';
+const CACHE_NAME = 'haean-cache-v6';
 const STATIC_ASSETS = ['/favicon.svg', '/manifest.webmanifest', '/opengraph.jpg'];
 
 self.addEventListener('install', (event) => {
@@ -108,22 +108,23 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Web Push (placeholder — VAPID server not configured; client-side polling
-// is the active mechanism). Kept so future server-side push works without
-// re-deploying the SW.
+// Web Push — VAPID server now active. Receives JSON payload from /api/push/test
+// and any future server-fanned events.
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { title: 'ZEZE1 OS', body: event.data ? event.data.text() : '' };
+    payload = { title: 'HAEAN OS', body: event.data ? event.data.text() : '' };
   }
-  const title = payload.title || 'ZEZE1 OS';
+  const title = payload.title || 'HAEAN OS';
   const options = {
     body: payload.body || '',
     icon: payload.icon || '/favicon.svg',
-    tag: payload.tag,
+    badge: payload.badge || '/favicon.svg',
+    tag: payload.tag || 'haean-default',
     data: { url: payload.url || '/' },
+    renotify: true,
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });

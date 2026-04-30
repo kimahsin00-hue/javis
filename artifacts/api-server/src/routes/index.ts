@@ -16,6 +16,8 @@ import labRouter from "./lab";
 import newsRouter from "./news";
 import filesRouter from "./files";
 import eventsRouter from "./events";
+import pushRouter from "./push";
+import syncRouter from "./sync";
 
 const router: IRouter = Router();
 
@@ -36,5 +38,7 @@ router.use("/lab", labRouter);
 router.use("/news", newsRouter);
 router.use("/files", filesRouter);
 router.use("/events", eventsRouter);
+router.use("/push", pushRouter);
+router.use("/sync", syncRouter);
 
 export default router;
