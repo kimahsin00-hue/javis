@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "w5AvyHJZ77UMA2GA78Z7N"
+uri = "file://artifacts/jarvis/src/assets/nis-emblem.png"
+type = "image"
+title = "후보: 국가정보원 GI (소형, 256x168)"
+
+[[outputs]]
+id = "qlmBCIf0Hjo37TopRcT8S"
+uri = "file://artifacts/jarvis/src/assets/nis-emblem-full.png"
+type = "image"
+title = "후보: 국가정보원 풀 휘장 + 원훈 (464x485)"
