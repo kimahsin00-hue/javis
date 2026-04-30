@@ -26,20 +26,21 @@ export function useHotkeys({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+K → focus command bar
-      if (e.ctrlKey && e.key === "k") {
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+      // Ctrl+K / ⌘K → open command palette (use code so IME / shift state don't matter)
+      if (ctrlOrMeta && e.code === "KeyK") {
         e.preventDefault();
         onFocusCommandBar?.();
         return;
       }
-      // Ctrl+M → toggle mic
-      if (e.ctrlKey && e.key === "m") {
+      // Ctrl+M / ⌘M → toggle mic
+      if (ctrlOrMeta && e.code === "KeyM") {
         e.preventDefault();
         onToggleMic?.();
         return;
       }
-      // Ctrl+N → new session
-      if (e.ctrlKey && e.key === "n") {
+      // Ctrl+N / ⌘N → new session
+      if (ctrlOrMeta && e.code === "KeyN") {
         e.preventDefault();
         onNewSession?.();
         return;

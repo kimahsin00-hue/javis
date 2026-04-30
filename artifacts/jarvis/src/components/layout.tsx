@@ -1,11 +1,12 @@
 import { Link, useLocation } from "wouter";
 import {
   Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
-  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper,
+  StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper, Bell,
 } from "lucide-react";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
 import { CommandBar } from "./command-bar";
+import { CommandPalette } from "./command-palette";
 import { useWakeWord } from "@/lib/wake-word";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +19,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const cmdBarRef = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState<Date>(new Date());
   const [online, setOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const wakeWord = prefs?.wakeWord || "자비스";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -74,8 +76,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleFocusCommandBar = useCallback(() => {
-    const input = document.querySelector<HTMLInputElement>("[data-cmdbar]");
-    input?.focus();
+    setPaletteOpen(true);
   }, []);
 
   const handleToggleMic = useCallback(() => {
@@ -171,6 +172,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <NavGroup label="INTEL">
             <NavItem href="/news" icon={<Newspaper className="w-4 h-4" />} label="보안 뉴스" sub="RSS·CVE" active={location.startsWith("/news")} />
+            <NavItem href="/watchlist" icon={<Bell className="w-4 h-4" />} label="워치리스트" sub="키워드·알림" active={location.startsWith("/watchlist")} />
           </NavGroup>
 
           <NavGroup label="WORKSPACE">
@@ -208,7 +210,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Hotkey hints */}
           <div className="text-[9px] text-muted-foreground/50 space-y-0.5 pt-1 border-t border-border/50">
-            <div className="flex justify-between"><span>커맨드바</span><kbd className="text-primary/60">Ctrl+K</kbd></div>
+            <div className="flex justify-between"><span>커맨드 팔레트</span><kbd className="text-primary/60">Ctrl+K</kbd></div>
             <div className="flex justify-between"><span>마이크</span><kbd className="text-primary/60">Ctrl+M</kbd></div>
             <div className="flex justify-between"><span>새 세션</span><kbd className="text-primary/60">Ctrl+N</kbd></div>
             <div className="flex justify-between"><span>PTT</span><kbd className="text-primary/60">Space</kbd></div>
@@ -251,6 +253,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

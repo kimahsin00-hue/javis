@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zeze1-cache-v4';
+const CACHE_NAME = 'zeze1-cache-v5';
 const STATIC_ASSETS = ['/favicon.svg', '/manifest.webmanifest', '/opengraph.jpg'];
 
 self.addEventListener('install', (event) => {
@@ -68,4 +68,62 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// Notification click → focus existing client or open new one
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    (async () => {
+      const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // If targetUrl is external, open in new tab
+      let isExternal = false;
+      try {
+        const u = new URL(targetUrl, self.location.origin);
+        isExternal = u.origin !== self.location.origin;
+      } catch {
+        isExternal = /^https?:\/\//i.test(targetUrl);
+      }
+      if (isExternal) {
+        await self.clients.openWindow(targetUrl);
+        return;
+      }
+      // Same-origin: focus existing app window if present
+      for (const client of allClients) {
+        if ('focus' in client) {
+          try {
+            await client.focus();
+            if ('navigate' in client) {
+              await client.navigate(targetUrl).catch(() => {});
+            }
+            return;
+          } catch {
+            /* ignore and fall through */
+          }
+        }
+      }
+      await self.clients.openWindow(targetUrl);
+    })()
+  );
+});
+
+// Web Push (placeholder — VAPID server not configured; client-side polling
+// is the active mechanism). Kept so future server-side push works without
+// re-deploying the SW.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { title: 'ZEZE1 OS', body: event.data ? event.data.text() : '' };
+  }
+  const title = payload.title || 'ZEZE1 OS';
+  const options = {
+    body: payload.body || '',
+    icon: payload.icon || '/favicon.svg',
+    tag: payload.tag,
+    data: { url: payload.url || '/' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
 });

@@ -13,7 +13,9 @@ import NotesPage from "@/pages/notes";
 import IocPage from "@/pages/ioc";
 import LabPage from "@/pages/lab";
 import NewsPage from "@/pages/news";
+import WatchlistPage from "@/pages/watchlist";
 import NotFound from "@/pages/not-found";
+import { useWatchlistPoller } from "@/lib/watchlist-poller";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +27,7 @@ const queryClient = new QueryClient({
 });
 
 function Router() {
+  useWatchlistPoller();
   return (
     <Layout>
       <Switch>
@@ -36,6 +39,7 @@ function Router() {
         <Route path="/ioc" component={IocPage} />
         <Route path="/lab" component={LabPage} />
         <Route path="/news" component={NewsPage} />
+        <Route path="/watchlist" component={WatchlistPage} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>
