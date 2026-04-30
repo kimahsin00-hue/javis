@@ -337,9 +337,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <Menu className="w-4 h-4" />
           </button>
-          <div className="flex-1 min-w-0">
-            <CommandBar ref={cmdBarRef} />
+          {/* Command bar — centered in main area on desktop, full-width on mobile */}
+          <div className="flex-1 min-w-0 flex justify-center">
+            <div className="w-full max-w-2xl">
+              <CommandBar ref={cmdBarRef} />
+            </div>
           </div>
+          {/* Mobile spacer to balance hamburger button so the bar is visually centered */}
+          <div className="md:hidden w-9 h-9 flex-shrink-0" aria-hidden="true" />
         </div>
 
         <div className="flex-1 overflow-hidden relative">
