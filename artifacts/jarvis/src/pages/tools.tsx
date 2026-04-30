@@ -6,10 +6,11 @@ import {
   useSearchCve, useCheckBreach, getCheckBreachQueryKey, getSearchCveQueryKey,
   useLookupIp, useLookupDns, useCheckSsl,
 } from "@workspace/api-client-react";
-import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock, KeyRound, Send, FileJson, Regex, GitCompare } from "lucide-react";
+import { Shield, Key, Search, FileText, Hash, Braces, AlertTriangle, Globe, Server, Lock, KeyRound, Send, FileJson, Regex, GitCompare, Wrench } from "lucide-react";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { recordToolUse } from "@/lib/usage-stats";
 import { JwtTool, HttpTool, JsonTool, RegexTool, DiffTool } from "@/components/dev-tools";
+import { ResponsiveSidePanel } from "@/components/responsive-side-panel";
 
 type ToolType =
   | "url" | "phishing" | "password" | "hash" | "encode"
@@ -26,31 +27,40 @@ export default function ToolsPage() {
 
   return (
     <div className="flex h-full w-full">
-      {/* Sidebar Navigation */}
-      <div className="w-56 border-r border-border bg-black/40 flex flex-col p-2 overflow-y-auto">
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 tracking-widest">분석 도구</div>
-        <ToolNavItem id="url" label="URL 스캔" icon={<Search className="w-4 h-4" />} active={activeTool === "url"} />
-        <ToolNavItem id="phishing" label="피싱 분석" icon={<FileText className="w-4 h-4" />} active={activeTool === "phishing"} />
-        <ToolNavItem id="ip" label="IP 조회" icon={<Globe className="w-4 h-4" />} active={activeTool === "ip"} />
-        <ToolNavItem id="dns" label="DNS 조회" icon={<Server className="w-4 h-4" />} active={activeTool === "dns"} />
-        <ToolNavItem id="ssl" label="SSL 인증서" icon={<Lock className="w-4 h-4" />} active={activeTool === "ssl"} />
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">암호화 도구</div>
-        <ToolNavItem id="password" label="비밀번호" icon={<Key className="w-4 h-4" />} active={activeTool === "password"} />
-        <ToolNavItem id="hash" label="해시 연산" icon={<Hash className="w-4 h-4" />} active={activeTool === "hash"} />
-        <ToolNavItem id="encode" label="인코딩" icon={<Braces className="w-4 h-4" />} active={activeTool === "encode"} />
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">취약점</div>
-        <ToolNavItem id="cve" label="CVE 검색" icon={<Shield className="w-4 h-4" />} active={activeTool === "cve"} />
-        <ToolNavItem id="breach" label="유출 확인" icon={<AlertTriangle className="w-4 h-4" />} active={activeTool === "breach"} />
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">개발자 유틸</div>
-        <ToolNavItem id="jwt" label="JWT 디코더" icon={<KeyRound className="w-4 h-4" />} active={activeTool === "jwt"} />
-        <ToolNavItem id="http" label="HTTP 변환기" icon={<Send className="w-4 h-4" />} active={activeTool === "http"} />
-        <ToolNavItem id="json" label="JSON 도구" icon={<FileJson className="w-4 h-4" />} active={activeTool === "json"} />
-        <ToolNavItem id="regex" label="정규식 테스터" icon={<Regex className="w-4 h-4" />} active={activeTool === "regex"} />
-        <ToolNavItem id="diff" label="Diff 비교" icon={<GitCompare className="w-4 h-4" />} active={activeTool === "diff"} />
-      </div>
+      <ResponsiveSidePanel
+        desktopWidth="w-56"
+        toggleLabel="도구"
+        toggleIcon={<Wrench className="w-3.5 h-3.5" />}
+        drawerTitle="분석 도구"
+        drawerDescription="URL/IP/해시 분석, 암호화, 취약점, 개발자 유틸 도구 카테고리"
+      >
+        {(closeMobile) => (
+          <div className="flex flex-col p-2">
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 tracking-widest">분석 도구</div>
+            <ToolNavItem id="url" label="URL 스캔" icon={<Search className="w-4 h-4" />} active={activeTool === "url"} onAfterNav={closeMobile} />
+            <ToolNavItem id="phishing" label="피싱 분석" icon={<FileText className="w-4 h-4" />} active={activeTool === "phishing"} onAfterNav={closeMobile} />
+            <ToolNavItem id="ip" label="IP 조회" icon={<Globe className="w-4 h-4" />} active={activeTool === "ip"} onAfterNav={closeMobile} />
+            <ToolNavItem id="dns" label="DNS 조회" icon={<Server className="w-4 h-4" />} active={activeTool === "dns"} onAfterNav={closeMobile} />
+            <ToolNavItem id="ssl" label="SSL 인증서" icon={<Lock className="w-4 h-4" />} active={activeTool === "ssl"} onAfterNav={closeMobile} />
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">암호화 도구</div>
+            <ToolNavItem id="password" label="비밀번호" icon={<Key className="w-4 h-4" />} active={activeTool === "password"} onAfterNav={closeMobile} />
+            <ToolNavItem id="hash" label="해시 연산" icon={<Hash className="w-4 h-4" />} active={activeTool === "hash"} onAfterNav={closeMobile} />
+            <ToolNavItem id="encode" label="인코딩" icon={<Braces className="w-4 h-4" />} active={activeTool === "encode"} onAfterNav={closeMobile} />
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">취약점</div>
+            <ToolNavItem id="cve" label="CVE 검색" icon={<Shield className="w-4 h-4" />} active={activeTool === "cve"} onAfterNav={closeMobile} />
+            <ToolNavItem id="breach" label="유출 확인" icon={<AlertTriangle className="w-4 h-4" />} active={activeTool === "breach"} onAfterNav={closeMobile} />
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">개발자 유틸</div>
+            <ToolNavItem id="jwt" label="JWT 디코더" icon={<KeyRound className="w-4 h-4" />} active={activeTool === "jwt"} onAfterNav={closeMobile} />
+            <ToolNavItem id="http" label="HTTP 변환기" icon={<Send className="w-4 h-4" />} active={activeTool === "http"} onAfterNav={closeMobile} />
+            <ToolNavItem id="json" label="JSON 도구" icon={<FileJson className="w-4 h-4" />} active={activeTool === "json"} onAfterNav={closeMobile} />
+            <ToolNavItem id="regex" label="정규식 테스터" icon={<Regex className="w-4 h-4" />} active={activeTool === "regex"} onAfterNav={closeMobile} />
+            <ToolNavItem id="diff" label="Diff 비교" icon={<GitCompare className="w-4 h-4" />} active={activeTool === "diff"} onAfterNav={closeMobile} />
+          </div>
+        )}
+      </ResponsiveSidePanel>
 
       {/* Main Content */}
-      <div className="flex-1 p-6 overflow-y-auto">
+      <div className="flex-1 p-4 md:p-6 pt-12 md:pt-6 overflow-y-auto min-w-0">
         <div className="max-w-4xl mx-auto hud-border bg-black/20 p-6 min-h-[500px]">
           {activeTool === "url" && <UrlScanTool initialTarget={initialTarget} />}
           {activeTool === "phishing" && <PhishingTool initialTarget={initialTarget} />}
@@ -73,11 +83,11 @@ export default function ToolsPage() {
   );
 }
 
-function ToolNavItem({ id, label, icon, active }: { id: string, label: string, icon: React.ReactNode, active: boolean }) {
+function ToolNavItem({ id, label, icon, active, onAfterNav }: { id: string, label: string, icon: React.ReactNode, active: boolean, onAfterNav?: () => void }) {
   const [, setLocation] = useLocation();
   return (
     <button 
-      onClick={() => setLocation(`/tools/${id}`)}
+      onClick={() => { setLocation(`/tools/${id}`); onAfterNav?.(); }}
       className={`flex items-center gap-3 px-3 py-3 rounded text-sm text-left transition-colors border ${
         active 
         ? "bg-primary/10 border-primary/30 text-primary hud-glow" 

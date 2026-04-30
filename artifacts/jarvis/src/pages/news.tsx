@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useListNewsFeeds, useListNewsItems, useListRecentCves } from "@workspace/api-client-react";
-import { Newspaper, Globe2, ShieldAlert, ExternalLink, Clock, RefreshCw, Flame } from "lucide-react";
+import { Newspaper, Globe2, ShieldAlert, ExternalLink, Clock, RefreshCw, Flame, Filter } from "lucide-react";
 import { RadarLoader } from "@/components/ui/radar-loader";
+import { ResponsiveSidePanel } from "@/components/responsive-side-panel";
 
 type Tab = { kind: "feed"; id: string } | { kind: "cve" };
 
@@ -41,57 +42,66 @@ export default function NewsPage() {
 
   return (
     <div className="flex h-full w-full">
-      {/* Sidebar */}
-      <div className="w-56 border-r border-border bg-black/40 flex flex-col p-2 overflow-y-auto">
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 tracking-widest">CVE 모니터</div>
-        <SourceItem
-          icon={<ShieldAlert className="w-4 h-4" />}
-          label="최근 CVE"
-          sub="GitHub Advisories"
-          active={tab.kind === "cve"}
-          onClick={() => setTab({ kind: "cve" })}
-        />
+      <ResponsiveSidePanel
+        desktopWidth="w-56"
+        toggleLabel="소스"
+        toggleIcon={<Filter className="w-3.5 h-3.5" />}
+        drawerTitle="뉴스 소스"
+        drawerDescription="CVE 모니터와 보안 뉴스 소스 카테고리"
+      >
+        {(closeMobile) => (
+          <div className="flex flex-col p-2">
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 tracking-widest">CVE 모니터</div>
+            <SourceItem
+              icon={<ShieldAlert className="w-4 h-4" />}
+              label="최근 CVE"
+              sub="GitHub Advisories"
+              active={tab.kind === "cve"}
+              onClick={() => { setTab({ kind: "cve" }); closeMobile(); }}
+            />
 
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">국내 보안</div>
-        {feedsLoading && <div className="px-3 py-2 text-xs text-muted-foreground">로드 중...</div>}
-        {feeds?.filter((f) => f.category === "kr").map((f) => (
-          <SourceItem
-            key={f.id}
-            icon={<Newspaper className="w-4 h-4" />}
-            label={f.name}
-            sub={f.desc}
-            active={tab.kind === "feed" && tab.id === f.id}
-            onClick={() => setTab({ kind: "feed", id: f.id })}
-          />
-        ))}
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">국내 보안</div>
+            {feedsLoading && <div className="px-3 py-2 text-xs text-muted-foreground">로드 중...</div>}
+            {feeds?.filter((f) => f.category === "kr").map((f) => (
+              <SourceItem
+                key={f.id}
+                icon={<Newspaper className="w-4 h-4" />}
+                label={f.name}
+                sub={f.desc}
+                active={tab.kind === "feed" && tab.id === f.id}
+                onClick={() => { setTab({ kind: "feed", id: f.id }); closeMobile(); }}
+              />
+            ))}
 
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">글로벌</div>
-        {feeds?.filter((f) => f.category === "global").map((f) => (
-          <SourceItem
-            key={f.id}
-            icon={<Globe2 className="w-4 h-4" />}
-            label={f.name}
-            sub={f.desc}
-            active={tab.kind === "feed" && tab.id === f.id}
-            onClick={() => setTab({ kind: "feed", id: f.id })}
-          />
-        ))}
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">글로벌</div>
+            {feeds?.filter((f) => f.category === "global").map((f) => (
+              <SourceItem
+                key={f.id}
+                icon={<Globe2 className="w-4 h-4" />}
+                label={f.name}
+                sub={f.desc}
+                active={tab.kind === "feed" && tab.id === f.id}
+                onClick={() => { setTab({ kind: "feed", id: f.id }); closeMobile(); }}
+              />
+            ))}
 
-        <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">공식 권고</div>
-        {feeds?.filter((f) => f.category === "advisory").map((f) => (
-          <SourceItem
-            key={f.id}
-            icon={<ShieldAlert className="w-4 h-4" />}
-            label={f.name}
-            sub={f.desc}
-            active={tab.kind === "feed" && tab.id === f.id}
-            onClick={() => setTab({ kind: "feed", id: f.id })}
-          />
-        ))}
-      </div>
+            <div className="text-[9px] font-bold text-muted-foreground/50 uppercase px-3 py-2 mt-2 tracking-widest">공식 권고</div>
+            {feeds?.filter((f) => f.category === "advisory").map((f) => (
+              <SourceItem
+                key={f.id}
+                icon={<ShieldAlert className="w-4 h-4" />}
+                label={f.name}
+                sub={f.desc}
+                active={tab.kind === "feed" && tab.id === f.id}
+                onClick={() => { setTab({ kind: "feed", id: f.id }); closeMobile(); }}
+              />
+            ))}
+          </div>
+        )}
+      </ResponsiveSidePanel>
 
       {/* Main content */}
-      <div className="flex-1 p-6 overflow-y-auto">
+      <div className="flex-1 p-4 md:p-6 pt-12 md:pt-6 overflow-y-auto min-w-0">
         <div className="max-w-4xl mx-auto">
           {tab.kind === "cve" ? (
             <CvePane severity={severity} setSeverity={setSeverity} />
