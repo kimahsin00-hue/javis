@@ -2,13 +2,14 @@ import { Link, useLocation } from "wouter";
 import {
   Terminal, Shield, Zap, Settings, Activity, Mic, MicOff, Volume2, VolumeX,
   StickyNote, Database, Crosshair, Cpu, Wifi, Radio, Clock, Newspaper, Bell, CalendarDays,
-  LogOut,
+  LogOut, Menu,
 } from "lucide-react";
 import { CheatsheetModal } from "./cheatsheet-modal";
 import { useGetPrefs } from "@workspace/api-client-react";
 import { PERSONAS } from "@/lib/personas";
 import { CommandBar } from "./command-bar";
 import { CommandPalette } from "./command-palette";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useWakeWord } from "@/lib/wake-word";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +26,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [online, setOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Auto-close mobile drawer on route change
+  useEffect(() => { setMobileSidebarOpen(false); }, [location]);
 
   const wakeWord = prefs?.wakeWord || "세이지";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -137,13 +142,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         ? { label: "READY", color: "text-secondary", dotClass: "text-secondary" }
         : { label: "STANDBY", color: "text-muted-foreground", dotClass: "text-muted-foreground" };
 
-  return (
-    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden font-mono-numeric crt-flicker">
-
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-border flex flex-col bg-sidebar/85 backdrop-blur-md z-10 relative">
-        {/* NIS emblem + agency identity */}
-        <div className="px-3 pt-2 pb-1.5 border-b border-border/60 bg-primary/[0.04] flex items-center gap-2.5">
+  const sidebarContent = (
+    <div className="w-full h-full flex flex-col bg-sidebar/95 backdrop-blur-md">
+      {/* NIS emblem + agency identity */}
+      <div className="px-3 pt-2 pb-1.5 border-b border-border/60 bg-primary/[0.04] flex items-center gap-2.5">
           <img
             src={nisEmblem}
             alt="국가정보원 휘장"
@@ -281,42 +283,62 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden font-mono-numeric crt-flicker">
+
+      {/* Desktop sidebar (md+) */}
+      <aside className="hidden md:flex w-64 border-r border-border flex-col bg-sidebar/85 backdrop-blur-md z-10 relative">
+        {sidebarContent}
       </aside>
 
+      {/* Mobile drawer sidebar (<md) */}
+      <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+        <SheetContent side="left" className="w-72 max-w-[80vw] p-0 border-r border-border bg-sidebar md:hidden">
+          <SheetTitle className="sr-only">HAEAN OS 메뉴</SheetTitle>
+          <SheetDescription className="sr-only">주요 화면 탐색 메뉴</SheetDescription>
+          {sidebarContent}
+        </SheetContent>
+      </Sheet>
+
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col relative z-0">
+      <main className="flex-1 flex flex-col relative z-0 min-w-0">
         <div className="hud-scanline" />
 
-        {/* Classification banner — page-level security marker */}
-        <div className="h-5 px-4 flex items-center justify-between text-[9px] tracking-[0.3em] uppercase border-b border-primary/25 bg-primary/[0.06] text-primary/85 font-bold z-20 relative whitespace-nowrap overflow-hidden">
-          <span className="flex items-center gap-2">
+        {/* Classification banner — page-level security marker (with clock pinned top-right) */}
+        <div className="h-6 px-3 sm:px-4 flex items-center justify-between text-[9px] tracking-[0.3em] uppercase border-b border-primary/25 bg-primary/[0.06] text-primary/85 font-bold z-20 relative whitespace-nowrap overflow-hidden">
+          <span className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="text-secondary">//</span>
-            <span>비공개</span>
-            <span className="text-muted-foreground/60">·</span>
-            <span>FOR INTERNAL USE</span>
-            <span className="text-secondary">//</span>
+            <span className="truncate">비공개</span>
+            <span className="hidden sm:inline text-muted-foreground/60">·</span>
+            <span className="hidden sm:inline">FOR INTERNAL USE</span>
+            <span className="hidden sm:inline text-secondary">//</span>
           </span>
-          <span className="hidden md:flex items-center gap-2 text-muted-foreground/70">
-            <span>HAEAN.NIS.LOCAL</span>
-            <span className="text-muted-foreground/40">·</span>
-            <span className="text-primary/80">TLP:GREEN</span>
-            <span className="text-muted-foreground/40">·</span>
-            <span>OPERATOR</span>
+          {/* Clock — pinned top-right */}
+          <span className="flex items-center gap-1.5 text-primary hud-glow font-bold tabular-nums">
+            <Clock className="w-2.5 h-2.5" />
+            <span>{kst}</span>
+            <span className="hidden sm:inline text-muted-foreground/60 font-normal">KST</span>
+            <span className="hidden md:inline text-muted-foreground/40">·</span>
+            <span className="hidden md:inline text-muted-foreground/70 font-normal normal-case tracking-wider">{kstDate}</span>
           </span>
         </div>
 
-        {/* Top bar */}
-        <div className="h-16 px-4 border-b border-border flex items-center gap-3 bg-background/85 backdrop-blur-md z-20 relative">
-          <CommandBar ref={cmdBarRef} />
-
-          {/* Right-side status */}
-          <div className="hidden md:flex items-center gap-3 pl-3 border-l border-border/60 text-[10px] tracking-widest uppercase whitespace-nowrap">
-            <div className="flex flex-col items-end leading-tight">
-              <span className="text-muted-foreground">{kstDate}</span>
-              <span className="text-primary hud-glow flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {kst} <span className="text-muted-foreground/60">KST</span>
-              </span>
-            </div>
+        {/* Top bar — command bar (+ mobile hamburger) */}
+        <div className="h-14 sm:h-16 px-3 sm:px-4 border-b border-border flex items-center gap-2 sm:gap-3 bg-background/85 backdrop-blur-md z-20 relative">
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(true)}
+            aria-label="메뉴 열기"
+            className="md:hidden flex items-center justify-center w-9 h-9 border border-border bg-muted/20 text-muted-foreground hover:text-primary hover:border-primary/40 transition-all hud-interactive flex-shrink-0"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <CommandBar ref={cmdBarRef} />
           </div>
         </div>
 
