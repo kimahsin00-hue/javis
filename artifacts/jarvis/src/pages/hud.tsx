@@ -15,7 +15,7 @@ import { fetchTtsBlob } from "@/lib/tts";
 import { setAudioOutput } from "@/lib/audio-devices";
 import { RadarLoader } from "@/components/ui/radar-loader";
 import { Dashboard } from "@/components/dashboard";
-import { Send, Plus, Trash2, Mic, MicOff, Download, FileText, X, Copy, Check, FileDown } from "lucide-react";
+import { Send, Plus, Trash2, Mic, MicOff, Download, FileText, X, Copy, Check, FileDown, Paperclip, Upload, Loader2, FileWarning, Image as ImageIcon } from "lucide-react";
 import { PERSONAS } from "@/lib/personas";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
@@ -80,10 +80,15 @@ export default function HudPage() {
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const [summaryText, setSummaryText] = useState<string | null>(null);
   const [clipboardHint, setClipboardHint] = useState<{ type: string; value: string } | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [isAnalyzingFile, setIsAnalyzingFile] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const recognitionRef = useRef<any>(null);
   const autoCreateRef = useRef<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragCounterRef = useRef(0);
   const { toast } = useToast();
 
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
@@ -407,6 +412,106 @@ export default function HudPage() {
     }
   };
 
+  const fileKind = (f: File): "image" | "pdf" | "text" | "unsupported" => {
+    if (f.type.startsWith("image/")) return "image";
+    if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) return "pdf";
+    if (f.type.startsWith("text/")) return "text";
+    const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+    if (["txt","log","md","json","yaml","yml","csv","tsv","conf","ini","env","xml","html","htm","py","js","ts","tsx","jsx","sh","ps1","bat","go","rs","java","kt","rb","php","c","cpp","h","sql","pcap","har"].includes(ext)) return "text";
+    return "unsupported";
+  };
+
+  const handleFileSelect = (file: File | null | undefined) => {
+    if (!file) return;
+    const kind = fileKind(file);
+    if (kind === "unsupported") {
+      toast({ title: "지원하지 않는 형식", description: `${file.name} — 이미지/PDF/텍스트/로그만 분석 가능합니다.`, variant: "destructive" });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "파일이 너무 큽니다", description: "최대 10MB", variant: "destructive" });
+      return;
+    }
+    setPendingFile(file);
+  };
+
+  const handleAnalyzeFile = async () => {
+    if (!pendingFile || !activeId || isAnalyzingFile) return;
+    const file = pendingFile;
+    const question = input.trim();
+    setPendingFile(null);
+    setInput("");
+    setIsAnalyzingFile(true);
+
+    const userMsg = {
+      id: Date.now(),
+      conversationId: activeId,
+      role: "user" as const,
+      content: `📎 **${file.name}** 분석 요청${question ? `\n\n> ${question}` : ""}`,
+      createdAt: new Date().toISOString(),
+    };
+    queryClient.setQueryData(getGetConversationQueryKey(activeId), (old: any) => {
+      if (!old) return old;
+      return { ...old, messages: [...old.messages, userMsg] };
+    });
+
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      if (question) fd.append("question", question);
+      const resp = await fetch(`${import.meta.env.BASE_URL}api/files/analyze`, {
+        method: "POST",
+        body: fd,
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: `HTTP ${resp.status}` }));
+        throw new Error(err.error ?? `HTTP ${resp.status}`);
+      }
+      const data: {
+        kind: string;
+        filename: string;
+        bytes: number;
+        analysis: string;
+        iocs: { ips: string[]; domains: string[]; urls: string[]; hashes: string[]; emails: string[]; cves: string[] };
+      } = await resp.json();
+
+      const iocLines: string[] = [];
+      if (data.iocs.ips.length) iocLines.push(`- **IP**: \`${data.iocs.ips.slice(0, 8).join("`, `")}\``);
+      if (data.iocs.domains.length) iocLines.push(`- **도메인**: \`${data.iocs.domains.slice(0, 8).join("`, `")}\``);
+      if (data.iocs.urls.length) iocLines.push(`- **URL**: \`${data.iocs.urls.slice(0, 6).join("`, `")}\``);
+      if (data.iocs.hashes.length) iocLines.push(`- **해시**: \`${data.iocs.hashes.slice(0, 5).join("`, `")}\``);
+      if (data.iocs.cves.length) iocLines.push(`- **CVE**: \`${data.iocs.cves.slice(0, 8).join("`, `")}\``);
+      if (data.iocs.emails.length) iocLines.push(`- **이메일**: \`${data.iocs.emails.slice(0, 5).join("`, `")}\``);
+
+      const fullContent = `${data.analysis}${iocLines.length ? `\n\n---\n### 🔎 자동 추출 IOC\n${iocLines.join("\n")}` : ""}`;
+
+      const assistantMsg = {
+        id: Date.now() + 1,
+        conversationId: activeId,
+        role: "assistant" as const,
+        content: fullContent,
+        createdAt: new Date().toISOString(),
+      };
+      queryClient.setQueryData(getGetConversationQueryKey(activeId), (old: any) => {
+        if (!old) return old;
+        return { ...old, messages: [...old.messages, assistantMsg] };
+      });
+    } catch (e: any) {
+      toast({
+        title: "파일 분석 실패",
+        description: e?.message ?? "잠시 후 다시 시도해 주세요.",
+        variant: "destructive",
+      });
+      // Remove the optimistic user message on failure
+      queryClient.setQueryData(getGetConversationQueryKey(activeId), (old: any) => {
+        if (!old) return old;
+        return { ...old, messages: old.messages.filter((m: any) => m.id !== userMsg.id) };
+      });
+    } finally {
+      setIsAnalyzingFile(false);
+    }
+  };
+
   const handleCreate = () => {
     createConvo.mutate({ data: { title: "New Session" } }, {
       onSuccess: (c) => {
@@ -640,20 +745,107 @@ export default function HudPage() {
         </div>
 
         {/* Input Area */}
-        <div className="px-4 pt-3 pb-3 bg-gradient-to-t from-black/80 via-black/60 to-transparent border-t border-primary/30 backdrop-blur-md relative">
+        <div
+          className="px-4 pt-3 pb-3 bg-gradient-to-t from-black/80 via-black/60 to-transparent border-t border-primary/30 backdrop-blur-md relative"
+          onDragEnter={(e) => {
+            if (Array.from(e.dataTransfer.types ?? []).includes("Files")) {
+              e.preventDefault();
+              dragCounterRef.current += 1;
+              setIsDragOver(true);
+            }
+          }}
+          onDragLeave={() => {
+            dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+            if (dragCounterRef.current === 0) setIsDragOver(false);
+          }}
+          onDragOver={(e) => {
+            if (Array.from(e.dataTransfer.types ?? []).includes("Files")) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "copy";
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            dragCounterRef.current = 0;
+            setIsDragOver(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f) handleFileSelect(f);
+          }}
+        >
           {/* Top accent line */}
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
+
+          {/* Drop overlay */}
+          {isDragOver && (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-primary/10 border-2 border-dashed border-primary backdrop-blur-md pointer-events-none">
+              <Upload className="w-12 h-12 text-primary animate-pulse mb-2" />
+              <div className="text-primary font-bold tracking-widest uppercase text-sm">파일을 놓으면 분석 시작</div>
+              <div className="text-xs text-muted-foreground mt-1">이미지 / PDF / 텍스트·로그 (최대 10MB)</div>
+            </div>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,application/pdf,.txt,.log,.md,.json,.yaml,.yml,.csv,.tsv,.conf,.ini,.env,.xml,.html,.htm,.py,.js,.ts,.tsx,.jsx,.sh,.ps1,.bat,.go,.rs,.java,.kt,.rb,.php,.c,.cpp,.h,.sql,.pcap,.har,text/*"
+            className="hidden"
+            onChange={(e) => {
+              handleFileSelect(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+
           {isVoiceListening && (
             <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 text-xs text-primary animate-pulse">
               <Mic className="w-3.5 h-3.5" />
               <span className="tracking-widest uppercase">음성 수신 중... (Space 떼거나 마이크 클릭)</span>
             </div>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="relative max-w-4xl mx-auto flex items-end gap-2">
+
+          {/* Pending file chip */}
+          {pendingFile && (
+            <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 px-3 py-2 border border-primary/40 bg-primary/5 text-xs">
+              {pendingFile.type.startsWith("image/") ? (
+                <ImageIcon className="w-4 h-4 text-primary flex-shrink-0" />
+              ) : (
+                <FileText className="w-4 h-4 text-primary flex-shrink-0" />
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="font-mono text-primary truncate">{pendingFile.name}</div>
+                <div className="text-[10px] text-muted-foreground">
+                  {(pendingFile.size / 1024).toFixed(1)} KB · {pendingFile.type || "unknown"} · 질문(선택)을 입력 후 분석 버튼
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingFile(null)}
+                className="p-1 text-muted-foreground hover:text-rose-400"
+                title="첨부 취소"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {isAnalyzingFile && (
+            <div className="max-w-4xl mx-auto mb-2 flex items-center gap-2 text-xs text-primary animate-pulse">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span className="tracking-widest uppercase">파일 분석 중...</span>
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (pendingFile) handleAnalyzeFile();
+              else handleSend();
+            }}
+            className="relative max-w-4xl mx-auto flex items-end gap-2"
+          >
             <button
               type="button"
               onClick={startVoiceInput}
-              disabled={!activeId || isStreaming}
+              disabled={!activeId || isStreaming || isAnalyzingFile}
               title="마이크 (Ctrl+M 또는 Space PTT)"
               className={`p-3 border transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ${
                 isVoiceListening
@@ -663,6 +855,15 @@ export default function HudPage() {
             >
               {isVoiceListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!activeId || isStreaming || isAnalyzingFile}
+              title="파일 첨부 (이미지/PDF/로그) — 드래그&드롭도 가능"
+              className="p-3 bg-primary/10 border border-primary/40 text-primary hover:bg-primary/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+            >
+              <Paperclip className="w-5 h-5" />
+            </button>
             <div className="flex-1 relative">
               <textarea
                 value={input}
@@ -670,25 +871,42 @@ export default function HudPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    handleSend();
+                    if (pendingFile) handleAnalyzeFile();
+                    else handleSend();
                   }
                 }}
-                disabled={!activeId || isStreaming}
-                placeholder={isVoiceListening ? "음성 인식 중..." : "▸ 명령어 입력... (Enter 전송 | Shift+Enter 줄바꿈)"}
+                disabled={!activeId || isStreaming || isAnalyzingFile}
+                placeholder={
+                  pendingFile
+                    ? "📎 분석 질문을 입력하거나 비워두고 전송 (Enter)"
+                    : isVoiceListening
+                      ? "음성 인식 중..."
+                      : "▸ 명령어 입력... (Enter 전송 | Shift+Enter 줄바꿈 | 파일 드롭)"
+                }
                 className="w-full bg-black/60 border border-primary/40 text-foreground text-sm focus:ring-1 focus:ring-primary focus:border-primary focus:shadow-[0_0_20px_rgba(0,229,255,0.2)] block p-3 outline-none placeholder:text-muted-foreground/50 resize-none min-h-[48px] max-h-32 transition-shadow font-mono-numeric"
                 rows={1}
               />
             </div>
             <button
               type="submit"
-              disabled={!input.trim() || !activeId || isStreaming}
-              className="p-3 bg-primary/20 text-primary border border-primary/50 hover:bg-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={
+                isStreaming ||
+                isAnalyzingFile ||
+                !activeId ||
+                (!pendingFile && !input.trim())
+              }
+              className={`p-3 border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                pendingFile
+                  ? "bg-amber-500/20 border-amber-500/60 text-amber-300 hover:bg-amber-500/30"
+                  : "bg-primary/20 border-primary/50 text-primary hover:bg-primary/30"
+              }`}
+              title={pendingFile ? "파일 분석 시작" : "전송"}
             >
-              <Send className="w-5 h-5" />
+              {isAnalyzingFile ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
             </button>
           </form>
           <p className="max-w-4xl mx-auto text-[10px] text-muted-foreground/40 mt-1.5 text-center">
-            Ctrl+K 커맨드바 &nbsp;|&nbsp; Ctrl+M 마이크 토글 &nbsp;|&nbsp; Ctrl+N 새 세션 &nbsp;|&nbsp; Space PTT (입력창 밖)
+            Ctrl+K 커맨드바 &nbsp;|&nbsp; Ctrl+M 마이크 &nbsp;|&nbsp; Ctrl+N 새 세션 &nbsp;|&nbsp; Space PTT &nbsp;|&nbsp; 파일 드래그&드롭 분석
           </p>
         </div>
       </div>
