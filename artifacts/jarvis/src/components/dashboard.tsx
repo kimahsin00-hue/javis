@@ -108,7 +108,7 @@ export function Dashboard({ onCreateSession }: { onCreateSession?: () => void })
         {/* Header */}
         <div className="flex items-end justify-between flex-wrap gap-3 mb-2">
           <div>
-            <div className="text-[10px] tracking-[0.3em] text-muted-foreground uppercase mb-1">▸ ZEZE1 OS · COMMAND CENTER</div>
+            <div className="text-[10px] tracking-[0.3em] text-muted-foreground uppercase mb-1">▸ HAEAN OS · COMMAND CENTER · 海眼</div>
             <h2 className="text-2xl font-bold text-primary hud-glow-strong tracking-widest uppercase">
               메인 대시보드
             </h2>

@@ -221,7 +221,7 @@ export const SCENARIOS: Scenario[] = [
       {
         tactic: "URL 평판",
         title: "3. URL 평판 / 스크린샷",
-        body: "추출된 URL은 보안 도구의 URL 스캔 탭과 ZEZE1의 IOC 등록을 활용.",
+        body: "추출된 URL은 보안 도구의 URL 스캔 탭과 HAEAN의 IOC 등록을 활용.",
         commands: [
           "# urlscan.io",
           "curl -s 'https://urlscan.io/api/v1/search/?q=domain:phishing-domain.tld' -H 'API-Key: <KEY>'",

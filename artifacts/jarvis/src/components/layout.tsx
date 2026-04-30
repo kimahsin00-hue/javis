@@ -139,6 +139,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside className="w-64 border-r border-border flex flex-col bg-sidebar/85 backdrop-blur-md z-10 relative">
+        {/* NIS watermark — agency identity */}
+        <div className="px-4 pt-2.5 pb-1 border-b border-border/60 bg-primary/[0.04]">
+          <div className="text-[8.5px] tracking-[0.28em] text-primary/75 font-bold uppercase leading-tight">
+            국가정보원
+          </div>
+          <div className="text-[7.5px] tracking-[0.32em] text-muted-foreground/70 uppercase leading-tight mt-0.5">
+            National Intelligence Service
+          </div>
+        </div>
+
         {/* Logo + system status */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-border relative">
           <div className="flex items-center gap-2">
@@ -146,7 +156,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Terminal className="w-6 h-6 text-primary hud-glow-strong" />
               <span className="absolute -top-0.5 -right-0.5 status-dot text-primary" style={{ width: 6, height: 6 }} />
             </div>
-            <h1 className="text-lg font-bold tracking-[0.2em] text-primary hud-glow-strong uppercase">ZEZE1<span className="text-secondary">::</span>OS</h1>
+            <h1 className="text-lg font-bold tracking-[0.2em] text-primary hud-glow-strong uppercase">HAEAN<span className="text-secondary">::</span>OS</h1>
+          </div>
+          <div className="text-[8px] tracking-[0.25em] text-muted-foreground/70 leading-none">
+            海眼<br/><span className="text-[7px] text-muted-foreground/50">v1.7</span>
           </div>
         </div>
 
@@ -248,6 +261,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col relative z-0">
         <div className="hud-scanline" />
+
+        {/* Classification banner — page-level security marker */}
+        <div className="h-5 px-4 flex items-center justify-between text-[9px] tracking-[0.3em] uppercase border-b border-primary/25 bg-primary/[0.06] text-primary/85 font-bold z-20 relative whitespace-nowrap overflow-hidden">
+          <span className="flex items-center gap-2">
+            <span className="text-secondary">//</span>
+            <span>비공개</span>
+            <span className="text-muted-foreground/60">·</span>
+            <span>FOR INTERNAL USE</span>
+            <span className="text-secondary">//</span>
+          </span>
+          <span className="hidden md:flex items-center gap-2 text-muted-foreground/70">
+            <span>HAEAN.NIS.LOCAL</span>
+            <span className="text-muted-foreground/40">·</span>
+            <span className="text-primary/80">TLP:GREEN</span>
+            <span className="text-muted-foreground/40">·</span>
+            <span>OPERATOR</span>
+          </span>
+        </div>
 
         {/* Top bar */}
         <div className="h-16 px-4 border-b border-border flex items-center gap-3 bg-background/85 backdrop-blur-md z-20 relative">

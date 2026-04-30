@@ -1,11 +1,11 @@
 {
-  "name": "ZEZE1 OS",
-  "short_name": "ZEZE1",
-  "description": "Tactical AI Assistant Console",
+  "name": "HAEAN OS · 海眼",
+  "short_name": "HAEAN",
+  "description": "HAEAN OS — Tactical Intelligence Terminal",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#03070b",
-  "theme_color": "#00e5ff",
+  "background_color": "#040a18",
+  "theme_color": "#c9a96e",
   "icons": [
     {
       "src": "/favicon.svg",
