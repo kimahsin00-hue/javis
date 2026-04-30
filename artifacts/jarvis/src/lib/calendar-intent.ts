@@ -22,7 +22,7 @@ const TIME_HINTS = [
 
 const STRONG_KEYWORDS = ["캘린더", "일정", "스케줄"];
 
-export function detectCalendarIntent(input: string, wakeWord = "자비스"): CalendarIntent {
+export function detectCalendarIntent(input: string, wakeWord = "세이지"): CalendarIntent {
   const text = (input ?? "").trim();
   if (!text) return { isCalendar: false, cleanedText: "", confidence: "none" };
 

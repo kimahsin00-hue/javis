@@ -470,7 +470,7 @@ export function JsonTool() {
             rows={14}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder='{"name":"jarvis","status":"online"}'
+            placeholder='{"name":"sage","status":"online"}'
             className={inputClass}
           />
         </div>

@@ -91,10 +91,20 @@ export function useWakeWord(
     };
 
     // Build a fuzzy regex that matches the wake word and common
-    // mis-recognitions (자비스, 자비쓰, 저비스, 자뷔스, 차비스, jarvis ...).
+    // mis-recognitions for SAGE/HANBIT/AEGIS-K + legacy 자비스 variants.
     const escapeRe = (s: string) =>
       s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const variants = [wakeWord, "자비쓰", "자비수", "저비스", "자뷔스", "차비스", "Jarvis", "jarvis"];
+    const variants = [
+      wakeWord,
+      // SAGE / 세이지
+      "세이지", "쎄이지", "새이지", "Sage", "sage", "SAGE",
+      // HANBIT / 한빛
+      "한빛", "한빚", "한빝", "Hanbit", "hanbit", "HANBIT",
+      // AEGIS-K / 이지스
+      "이지스", "이지즈", "Aegis", "aegis", "AEGIS",
+      // legacy
+      "자비스", "자비쓰", "자비수", "저비스", "자뷔스", "차비스", "Jarvis", "jarvis",
+    ];
     const wakePattern = new RegExp(
       `(${variants.map(escapeRe).join("|")})`,
       "i",

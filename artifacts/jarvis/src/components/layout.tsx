@@ -23,7 +23,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const wakeWord = prefs?.wakeWord || "자비스";
+  const wakeWord = prefs?.wakeWord || "세이지";
   const persona = prefs ? PERSONAS[prefs.persona] : PERSONAS.jarvis;
 
   const { isListening, transcript, startListening, stopListening, error } = useWakeWord(

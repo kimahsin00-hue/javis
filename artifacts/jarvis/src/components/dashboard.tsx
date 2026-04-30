@@ -147,7 +147,7 @@ export function Dashboard({ onCreateSession }: { onCreateSession?: () => void })
             icon={<Activity className="w-4 h-4" />}
             label="페르소나"
             value={persona.name}
-            sub={`호출어: ${prefs?.wakeWord || "자비스"}`}
+            sub={`호출어: ${prefs?.wakeWord || "세이지"}`}
             tone="primary"
             valueClassName={persona.color}
           />

@@ -21,7 +21,7 @@ export async function checkBreachedPassword(
   let res: Response;
   try {
     res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-      headers: { "Add-Padding": "true", "User-Agent": "JARVIS-Assistant/1.0" },
+      headers: { "Add-Padding": "true", "User-Agent": "HAEAN-OS/1.0" },
       signal: AbortSignal.timeout(10000),
     });
   } catch (err) {

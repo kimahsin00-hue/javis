@@ -29,7 +29,7 @@ export async function searchCve(
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { "User-Agent": "JARVIS-Assistant/1.0" },
+      headers: { "User-Agent": "HAEAN-OS/1.0" },
       signal: AbortSignal.timeout(15000),
     });
   } catch (err) {

@@ -27,7 +27,7 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [wakeWord, setWakeWord] = useState(prefs?.wakeWord || "자비스");
+  const [wakeWord, setWakeWord] = useState(prefs?.wakeWord || "세이지");
   const [inputs, setInputs] = useState<AudioDevice[]>([]);
   const [outputs, setOutputs] = useState<AudioDevice[]>([]);
   const [permission, setPermission] = useState<"unknown" | "granted" | "denied">("unknown");

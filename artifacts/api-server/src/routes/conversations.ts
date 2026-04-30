@@ -75,7 +75,7 @@ router.post("/:id/summarize", async (req, res) => {
   if (msgs.length === 0) return res.json({ summary: "대화 내용이 없습니다." });
 
   const transcript = msgs
-    .map((m) => `${m.role === "user" ? "사용자" : "JARVIS"}: ${m.content}`)
+    .map((m) => `${m.role === "user" ? "사용자" : "HAEAN"}: ${m.content}`)
     .join("\n");
 
   const completion = await openai.chat.completions.create({
@@ -106,7 +106,7 @@ router.post("/:id/report", async (req, res) => {
   if (msgs.length === 0) return res.json({ report: "대화 내용이 없습니다." });
 
   const transcript = msgs
-    .map((m) => `**${m.role === "user" ? "분석가" : "JARVIS"}**: ${m.content}`)
+    .map((m) => `**${m.role === "user" ? "분석가" : "HAEAN"}**: ${m.content}`)
     .join("\n\n");
 
   const completion = await openai.chat.completions.create({
