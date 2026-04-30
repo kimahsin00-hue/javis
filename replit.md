@@ -52,6 +52,14 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - Client: `artifacts/jarvis/src/components/auth-gate.tsx` wraps the Router and renders `pages/login.tsx` when `/api/auth/me` reports unauthenticated. Sidebar has a small logout icon button (next to 환경설정) that calls `POST /api/auth/logout` and dispatches `window` event `haean:logged-out` so the gate re-shows the login screen without a full reload.
 - NIS emblem PNG (`src/assets/nis-emblem.png`, transparent bg) is shown on the login screen (large, with gold drop-shadow) and in the sidebar header (small, replacing the previous text-only watermark).
 
+## PWA install assets (Apr 2026)
+
+- Square install icons generated from the trimmed NIS emblem on a `#040a18` (deep navy) bg, written to `artifacts/jarvis/public/icons/`: `icon-192.png` / `icon-512.png` (purpose=any), `icon-maskable-192.png` / `icon-maskable-512.png` (purpose=maskable, 55% inner so they survive Android adaptive masks), `apple-touch-icon-180.png`, `apple-splash-1170x2532.png` + `apple-splash-1290x2796.png` (iOS launch images for iPhone 14 Pro / 15 Pro Max class devices).
+- `manifest.webmanifest` lists all four PNG icons + the SVG fallback, and uses the navy as both `background_color` and `theme_color` so install/launch chrome blends with the HUD.
+- `index.html` registers the apple-touch-icon, `apple-mobile-web-app-capable`, status-bar-style, app title "HAEAN", launch images, and Windows tile meta. Viewport gets `viewport-fit=cover` so the dynamic island / notch is handled, and `index.css` adds `env(safe-area-inset-*)` padding on `body` plus a `display-mode: standalone` block that disables tap highlights and overscroll for a more native feel.
+- Service worker cache name bumped to `haean-cache-v7` so old clients invalidate after the manifest/icon swap.
+- Regenerate icons (if the emblem ever changes) with ImageMagick from the trimmed source — script lives in shell history; the source is `artifacts/jarvis/src/assets/nis-emblem.png`.
+
 ## P8 C 패키지 — 어디서나 자비스 (Apr 2026)
 
 - **Web Push (VAPID)** — `lib/push.ts` wraps `web-push`; service worker (`public/service-worker.js`, cache `haean-cache-v6`) handles `push` events with title HAEAN OS + tag/renotify so multiple alerts coalesce. Settings → "푸시 알림 / Web Push" toggles per-device subscription via `lib/push-client.ts` (fetches public key, requests permission, registers, POSTs to `/api/push/subscribe`).

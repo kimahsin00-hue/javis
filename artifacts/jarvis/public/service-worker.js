@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haean-cache-v6';
+const CACHE_NAME = 'haean-cache-v7';
 const STATIC_ASSETS = ['/favicon.svg', '/manifest.webmanifest', '/opengraph.jpg'];
 
 self.addEventListener('install', (event) => {
